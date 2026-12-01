@@ -3,7 +3,7 @@ Contributors: deep7197, mveous
 Tags: chatbot, ai chatbot, wordpress chatbot, ai assistant, customer support
 Requires at least: 6.9
 Tested up to: 7.1.5
-Stable tag: 1.0.2
+Stable tag: 1.1.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -93,6 +93,15 @@ If you'd like to learn more about how OpenAI and Google handle data, check out t
 3. Botisst Chat Widget on front-end.
 
 == Changelog ==
+
+= 1.1.0 =
+* New: AI Playground – test providers, models, parameters, system prompts, prompt library, saved presets and your knowledge base (with retrieved sources, similarity scores, timing, tokens and estimated cost).
+* New: AI Image Generator – text-to-image, reference images, editing (instructions, variations, background replace/remove, inpainting, outpainting where the model supports it), style presets, history, and one-click save to the Media Library with AI alt text.
+* New: AI Workspace – ChatGPT-style chat inside WordPress admin with streaming, folders, pinning, favorites, archive, export (TXT/Markdown/JSON), assistants (12 presets + custom), attachments and WordPress content awareness.
+* New: Gutenberg AI Copilot – sidebar, block toolbar action and command-palette actions for writing, SEO suggestions and image generation, with preview-before-insert.
+* New: Shared AI service layer (provider adapters, capability detection, SSE streaming, usage tracking, rate limiting, standardized errors). Reuses the API keys you already added.
+* New: Enable/disable each module independently under Botisst → AI Toolkit; per-module role requirements, retention and uninstall cleanup.
+* Improved: Botisst admin menu now has sub-pages (existing URLs keep working).
 
 = 1.0.2 =
 * Improved: Minor code improvements.

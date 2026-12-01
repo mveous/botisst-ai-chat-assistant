@@ -111,7 +111,7 @@ class BACA_Retriever {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Direct database query on custom table.
 				$document = $wpdb->get_row(
 					$wpdb->prepare(
-						"SELECT title, url, post_type FROM {$documents_table} WHERE document_id = %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is dynamic but safe.
+						"SELECT title, url, post_type, post_id FROM {$documents_table} WHERE document_id = %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is dynamic but safe.
 						$chunk['document_id']
 					),
 					ARRAY_A
@@ -134,6 +134,7 @@ class BACA_Retriever {
 					'similarity' => $result['similarity'] ?? 0,
 					'title'      => $document['title'] ?? 'Unknown',
 					'url'        => $document['url'] ?? '',
+					'post_id'    => isset( $document['post_id'] ) ? (int) $document['post_id'] : 0,
 				];
 			}
 		}

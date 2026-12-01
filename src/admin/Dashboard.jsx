@@ -8,6 +8,7 @@ import KnowledgeBaseTab from './components/KnowledgeBaseTab';
 import ChatSessionsTab from './components/ChatSessionsTab';
 import ChatPreviewTab from './components/ChatPreviewTab';
 import SetupWizard from './components/SetupWizard';
+import AiToolkitTab from './components/AiToolkitTab';
 
 const TABS = [
 	{ id: 'api-keys', label: __('API Keys', 'botisst-ai-chat-assistant'), icon: 'dashicons-rest-api', desc: __('Configure your AI providers and select your preferred chatbot models.', 'botisst-ai-chat-assistant'), component: ApiKeysTab },
@@ -16,12 +17,14 @@ const TABS = [
 	{ id: 'instructions', label: __('Instructions', 'botisst-ai-chat-assistant'), icon: 'dashicons-edit', desc: __('Set how your chatbot talks, what it helps with, and how creative its replies are.', 'botisst-ai-chat-assistant'), component: InstructionsTab },
 	{ id: 'knowledge-base', label: __('Knowledge Base', 'botisst-ai-chat-assistant'), icon: 'dashicons-database', desc: __('Provide custom text, links, documents, and index your website content for the chatbot to learn from.', 'botisst-ai-chat-assistant'), component: KnowledgeBaseTab },
 	{ id: 'chat-sessions', label: __('Chat Sessions', 'botisst-ai-chat-assistant'), icon: 'dashicons-format-chat', desc: __('View and manage recent conversations with your AI assistant.', 'botisst-ai-chat-assistant'), component: ChatSessionsTab },
+	{ id: 'ai-toolkit', label: __('AI Toolkit', 'botisst-ai-chat-assistant'), icon: 'dashicons-superhero-alt', desc: __('Enable or disable the Playground, Image Generator, Workspace and Gutenberg Copilot, and set shared AI defaults, limits and permissions.', 'botisst-ai-chat-assistant'), component: AiToolkitTab },
 	{ id: 'chat-preview', label: __('Chat Preview', 'botisst-ai-chat-assistant'), icon: 'dashicons-welcome-view-site', desc: __('See how your chatbot appears to your website visitors.', 'botisst-ai-chat-assistant'), component: ChatPreviewTab },
 ];
 
 const NAV_GROUPS = [
 	{ label: __( 'Setup', 'botisst-ai-chat-assistant' ), items: [ 'api-keys', 'chatbot-settings', 'display-settings', 'instructions' ] },
 	{ label: __( 'Knowledge', 'botisst-ai-chat-assistant' ), items: [ 'knowledge-base' ] },
+	{ label: __( 'AI Toolkit', 'botisst-ai-chat-assistant' ), items: [ 'ai-toolkit' ] },
 	{ label: __( 'Monitor', 'botisst-ai-chat-assistant' ), items: [ 'chat-sessions', 'chat-preview' ] },
 ];
 
@@ -43,6 +46,10 @@ export default function Dashboard({ settings: initialSettings }) {
 		const hash = window.location.hash.replace('#', '');
 		if (hash && availableTabs.some((t) => t.id === hash)) {
 			return hash;
+		}
+		const initial = window.baca_data?.initial_tab;
+		if (initial && availableTabs.some((t) => t.id === initial)) {
+			return initial;
 		}
 		return availableTabs[0].id;
 	});
