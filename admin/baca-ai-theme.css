@@ -1,0 +1,206 @@
+/* Botisst dashboard styling for the toolkit and editor Copilot. */
+.baca-toolkit-screen,
+.baca-ai-root,
+.baca-cp,
+.baca-dialog {
+	--baca-primary: hsl(239, 84%, 67%);
+	--baca-primary-hover: hsl(239, 84%, 60%);
+	--baca-primary-glow: hsl(239 84% 67% / 0.15);
+	--baca-active: hsl(239 84% 67% / 0.12);
+	--baca-active-text: hsl(239, 55%, 40%);
+	--baca-radius: 1rem;
+	--baca-control-border: #e2e8f0;
+}
+
+body.baca-ai-admin #wpcontent {
+	padding-inline: 0;
+}
+
+.baca-toolkit-screen {
+	display: flex;
+	flex-direction: column;
+	min-height: 520px;
+	height: calc(100vh - 32px);
+	background: #fdfdfe;
+}
+
+.baca-toolkit-header {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 1.5rem;
+	padding: 0.75rem clamp(1rem, 2.5vw, 2rem);
+	border-bottom: 1px solid #f1f5f9;
+	background: #fff;
+}
+
+.baca-toolkit-brand {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	color: #111827;
+	font-size: 1.25rem;
+	font-weight: 800;
+	letter-spacing: -0.025em;
+}
+
+.baca-toolkit-brand .dashicons {
+	width: 1.625rem;
+	height: 1.625rem;
+	font-size: 1.625rem;
+	color: var(--baca-primary);
+}
+
+.baca-toolkit-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+}
+
+.baca-toolkit-tabs a {
+	padding: 0.625rem 0.75rem;
+	border-radius: 8px;
+	color: #4b5563;
+	font-size: 0.875rem;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.baca-toolkit-tabs a:hover {
+	background: #f3f4f6;
+}
+
+.baca-toolkit-tabs a:focus-visible {
+	outline: 2px solid var(--baca-primary);
+	outline-offset: 1px;
+}
+
+.baca-toolkit-tabs a[aria-current="page"],
+.baca-ai-root .baca-tab[aria-selected="true"],
+.baca-ai-root .baca-list__item.is-active,
+.baca-ai-root .baca-iconbtn.is-active,
+.baca-cp .baca-tab[aria-selected="true"] {
+	background: var(--baca-active);
+	color: var(--baca-active-text);
+}
+
+#baca-ai-root {
+	flex: 1;
+	min-height: 0;
+}
+
+#baca-ai-root > .baca-ai-root {
+	height: 100%;
+	min-height: 0;
+	padding: 1rem clamp(1rem, 2.5vw, 2rem);
+}
+
+#baca-ai-root > .baca-ai-root.is-fullscreen {
+	height: 100vh;
+}
+
+.baca-ai-root .baca-appbar {
+	flex-wrap: wrap;
+	padding: 0 0 1rem;
+	border: 0;
+	background: transparent;
+}
+
+.baca-ai-root .baca-appbar h1 {
+	color: var(--baca-text);
+	font-size: 1.5rem;
+	font-weight: 800;
+	line-height: 1.25;
+	letter-spacing: -0.04em;
+}
+
+.baca-ai-root :is(.baca-pg, .baca-ws, .baca-img) {
+	isolation: isolate;
+	overflow: hidden;
+	border: 1px solid var(--baca-border-soft);
+	border-radius: var(--baca-radius);
+	background: var(--baca-subtle);
+	box-shadow: var(--baca-shadow-sm);
+}
+
+.baca-ai-root :is(.baca-side, .baca-ws__side, .baca-ws__details) {
+	border-color: var(--baca-border-soft);
+}
+
+@media (min-width: 783px) {
+	/* The hidden sidebar has no grid item, so the chat starts in the first column. */
+	.baca-ai-root .baca-ws.no-sidebar {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+}
+
+.baca-ai-root .baca-section {
+	padding: 1rem;
+}
+
+.baca-ai-root .baca-welcome h2,
+.baca-ai-root .baca-empty h3,
+.baca-dialog__box h3 {
+	color: var(--baca-text);
+	font-weight: 800;
+	letter-spacing: -0.025em;
+}
+
+:is(.baca-ai-root, .baca-cp, .baca-dialog) .baca-input {
+	border-color: var(--baca-control-border);
+	border-radius: var(--baca-radius-sm);
+}
+
+:is(.baca-ai-root, .baca-cp, .baca-dialog) .baca-input:focus {
+	border-color: var(--baca-primary);
+	box-shadow: 0 0 0 3px var(--baca-primary-glow);
+}
+
+:is(.baca-ai-root, .baca-cp, .baca-dialog) .baca-btn-primary {
+	background: linear-gradient(135deg, var(--baca-primary), var(--baca-primary-hover));
+	box-shadow: 0 4px 12px hsl(239 84% 67% / 0.3);
+}
+
+:is(.baca-ai-root, .baca-cp, .baca-dialog) .baca-btn-primary:hover:not(:disabled) {
+	background: var(--baca-primary-hover);
+}
+
+:is(.baca-ai-root, .baca-cp, .baca-dialog) .baca-btn-primary:disabled {
+	box-shadow: none;
+}
+
+.baca-ai-root :is(.baca-composer, .baca-card, .baca-starter, .baca-compare > div),
+.baca-cp .baca-cp-preview {
+	border-radius: var(--baca-radius);
+	box-shadow: var(--baca-shadow-sm);
+}
+
+@media (max-width: 782px) {
+	.baca-toolkit-screen {
+		height: calc(100vh - 46px);
+	}
+
+	.baca-toolkit-header {
+		align-items: flex-start;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+
+	.baca-ai-root .baca-appbar h1 {
+		font-size: 1.25rem;
+	}
+
+	.baca-ai-root .baca-img {
+		display: block;
+		overflow-y: auto;
+	}
+
+	.baca-ai-root .baca-img__side,
+	.baca-ai-root .baca-img__main {
+		overflow: visible;
+	}
+
+	.baca-ai-root .baca-grid--results {
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+	}
+}
