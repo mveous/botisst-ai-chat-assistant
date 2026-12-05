@@ -46,22 +46,32 @@ body.toplevel_page_baca #baca-admin-root {
 .baca-dashboard-header {
     background: var(--baca-card-bg);
     border-inline-end: 1px solid var(--baca-border);
+    align-self: stretch;
+    width: 212px;
+    min-width: 212px;
+    flex-shrink: 0;
+}
+
+/* The sidebar runs the full page height; its links stay in view while the page scrolls. */
+.baca-dashboard-header__inner {
     position: sticky;
     top: 32px;
-    align-self: flex-start;
-    height: calc(100vh - 32px);
-    width: 212px;
-    flex-shrink: 0;
-    overflow-y: auto;
     display: flex;
     flex-direction: column;
+}
+
+/* Too short to keep every link in view, so let the links scroll with the page instead. */
+@media (max-height: 720px) {
+    .baca-dashboard-header__inner {
+        position: static;
+    }
 }
 
 .baca-brand {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    padding: 1.25rem 1.5rem;
+    padding: 1.125rem 1.5rem 1rem;
     font-size: 1.125rem;
     font-weight: 800;
     color: var(--baca-text);
@@ -71,9 +81,8 @@ body.toplevel_page_baca #baca-admin-root {
 .baca-tabs {
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
-    padding: 0 1rem 1.5rem;
-    overflow-y: auto;
+    gap: 1rem;
+    padding: 0 1rem 1.25rem;
 }
 
 .baca-nav-group__label {
@@ -122,6 +131,15 @@ body.toplevel_page_baca #baca-admin-root {
     background: #f3f4f6;
 }
 
+/* Toolkit tools are links to their own screens; drop WP admin link styling. */
+a.baca-tab {
+    text-decoration: none;
+}
+
+a.baca-tab:active {
+    color: #1f2937;
+}
+
 .baca-tab:focus,
 .baca-tab:active {
     outline: none;
@@ -161,6 +179,13 @@ body.toplevel_page_baca #baca-admin-root {
 .baca-dashboard-wrapper .baca-tabs .baca-tab:not(.active):focus,
 .baca-dashboard-wrapper .baca-tabs .baca-tab:not(.active):active {
     box-shadow: none !important;
+}
+
+/* Long (e.g. translated) labels shorten instead of widening the sidebar; the full text is in the title. */
+.baca-tab-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .baca-tab .dashicons {
@@ -203,19 +228,21 @@ body.toplevel_page_baca #baca-admin-root {
     justify-content: flex-end;
 }
 
-/* Mobile & tablet nav: single scrollable pill bar (782px matches WP admin fold) */
+/* Mobile & tablet nav: wrapping pill bar (782px matches WP admin fold) */
 @media (max-width: 782px) {
     .baca-dashboard-wrapper {
         flex-direction: column;
     }
 
     .baca-dashboard-header {
-        position: static;
-        height: auto;
         width: 100%;
+        min-width: 0;
         border-inline-end: none;
         border-bottom: 1px solid var(--baca-border);
-        overflow: visible;
+    }
+
+    .baca-dashboard-header__inner {
+        position: static;
     }
 
     .baca-brand {
@@ -224,18 +251,14 @@ body.toplevel_page_baca #baca-admin-root {
 
     .baca-tabs {
         flex-direction: row;
-        flex-wrap: nowrap;
+        flex-wrap: wrap;
         align-items: center;
         gap: 0.375rem;
         margin: 0;
         padding: 0.25rem 1rem 0.875rem;
-        overflow-x: auto;
-        overflow-y: hidden;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: thin;
     }
 
-    /* Flatten the groups so every tab sits in one scrollable row */
+    /* Flatten the groups so the tabs wrap as one list */
     .baca-nav-group {
         display: contents;
     }
@@ -1066,6 +1089,320 @@ body.toplevel_page_baca #baca-admin-root {
     .baca-instructions-footer .baca-btn-primary {
         width: 100%;
     }
+}
+
+/* Toolkit Settings tab */
+.baca-tk-card__heading {
+    flex: 1;
+    min-width: 0;
+}
+
+.baca-tk-card__desc {
+    margin: 0.125rem 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--baca-text-muted);
+}
+
+.baca-tk-card__desc a {
+    color: var(--baca-primary);
+    font-weight: 600;
+}
+
+.baca-tk-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    container-type: inline-size;
+}
+
+.baca-tk-section {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.baca-tk-section + .baca-tk-section {
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--baca-border);
+}
+
+.baca-tk-section__title {
+    margin: 0;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--baca-text-muted);
+}
+
+.baca-tk-grid {
+    display: grid;
+    gap: 1.25rem 1.5rem;
+    align-items: start;
+}
+
+.baca-tk-grid--2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.baca-tk-grid--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.baca-tk-grid--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@container (max-width: 760px) {
+    .baca-tk-grid--4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container (max-width: 600px) {
+    .baca-tk-grid--3 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@container (max-width: 480px) {
+    .baca-tk-grid--2,
+    .baca-tk-grid--4 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.baca-tk-textarea {
+    min-height: 96px;
+}
+
+.baca-tk-toggles {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--baca-border);
+}
+
+.baca-tk-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--baca-border);
+}
+
+.baca-tk-toggle:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.baca-tk-toggle__text {
+    min-width: 0;
+}
+
+.baca-tk-toggle__label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--baca-text);
+    cursor: pointer;
+}
+
+.baca-tk-toggle .baca-bot-hint {
+    margin-top: 0.125rem;
+}
+
+.baca-tk-toggle .baca-toggle {
+    flex-shrink: 0;
+}
+
+.baca-tk-toggle.is-warning input:checked + .baca-toggle-slider {
+    background-color: var(--baca-error);
+}
+
+.baca-tk-usage {
+    overflow-x: auto;
+    border: 1px solid var(--baca-border);
+    border-radius: var(--baca-radius-sm);
+}
+
+.baca-tk-usage__table {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+}
+
+.baca-tk-usage__table :is(th, td) {
+    padding: 0.75rem 1rem;
+    text-align: start;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--baca-border);
+}
+
+.baca-tk-usage__table thead th {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--baca-text-muted);
+    background: var(--baca-bg);
+}
+
+.baca-tk-usage__table tbody tr:last-child :is(th, td) {
+    border-bottom: 0;
+}
+
+.baca-tk-usage__table tbody tr:hover {
+    background: var(--baca-bg);
+}
+
+.baca-tk-usage__table .is-num {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.baca-tk-usage__model {
+    display: block;
+    font-weight: 600;
+    color: var(--baca-text);
+}
+
+.baca-tk-usage__provider,
+.baca-tk-usage__muted {
+    color: var(--baca-text-muted);
+}
+
+.baca-tk-usage__provider {
+    font-size: 0.75rem;
+    text-transform: capitalize;
+}
+
+.baca-usage {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.baca-usage__body {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.baca-usage-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.baca-usage-toolbar__filter {
+    flex: 1 1 11rem;
+    width: auto;
+    max-width: 16rem;
+    height: 2.5rem;
+    padding-block: 0;
+}
+
+.baca-tk-empty p {
+    margin: 0 0 0.75rem;
+}
+
+@media (max-width: 480px) {
+    .baca-usage-toolbar__filter {
+        max-width: none;
+    }
+}
+
+.baca-usage-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 1rem;
+}
+
+.baca-usage-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 1rem 1.25rem;
+    background: var(--baca-card-bg);
+    border: 1px solid var(--baca-border);
+    border-radius: var(--baca-radius);
+}
+
+.baca-usage-stat__label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--baca-text-muted);
+}
+
+.baca-usage-stat__value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: var(--baca-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.baca-tk-empty {
+    margin: 0;
+    padding: 1.5rem;
+    text-align: center;
+    color: var(--baca-text-muted);
+    background: var(--baca-bg);
+    border-radius: var(--baca-radius-sm);
+}
+
+.baca-tk-savebar {
+    position: sticky;
+    bottom: 1rem;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 0.75rem 0.75rem 1.25rem;
+    background: var(--baca-card-bg);
+    border: 1px solid var(--baca-border);
+    border-radius: var(--baca-radius);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.baca-tk-savebar .baca-btn {
+    width: auto;
+    flex-shrink: 0;
+}
+
+.baca-tk-savebar.is-dirty {
+    border-color: var(--baca-primary);
+    box-shadow: var(--baca-shadow);
+}
+
+.baca-tk-savebar__status {
+    font-size: 0.8125rem;
+    color: var(--baca-text-muted);
+}
+
+.baca-tk-savebar.is-dirty .baca-tk-savebar__status {
+    font-weight: 600;
+    color: var(--baca-active-text);
+}
+
+@media (max-width: 480px) {
+    .baca-tk-savebar {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+    }
+}
+
+/* The switch input is visually hidden, so show keyboard focus on the track. */
+.baca-toggle input:focus-visible + .baca-toggle-slider {
+    outline: 2px solid var(--baca-primary);
+    outline-offset: 2px;
 }
 
 /* Knowledge Base tab */

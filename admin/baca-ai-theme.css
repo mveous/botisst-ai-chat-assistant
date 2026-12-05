@@ -107,6 +107,27 @@
 	height: 100vh;
 }
 
+/*
+ * The Playground, Image Generator and Workspace side panels show their full content without
+ * their own scrollbars, so on wide screens the screen grows with them and the page scrolls instead.
+ */
+@media (min-width: 1101px) {
+	.baca-toolkit-screen:has(:is(.baca-pg, .baca-ws, .baca-img)) {
+		height: auto;
+		min-height: calc(100vh - 32px);
+	}
+
+	.baca-toolkit-screen:has(:is(.baca-pg, .baca-ws, .baca-img)) #baca-ai-root {
+		display: flex;
+		flex-direction: column;
+	}
+
+	#baca-ai-root > .baca-ai-root:not(.is-fullscreen):has(> :is(.baca-pg, .baca-ws, .baca-img)) {
+		flex: 1;
+		height: auto;
+	}
+}
+
 /* ---------- Shared by the dashboard and the AI Toolkit ---------- */
 :is(.baca-brand, .baca-toolkit-brand) .dashicons {
 	display: grid;

@@ -925,6 +925,35 @@ body.baca-ai-admin #wpfooter {
 .baca-img__main {
 	background: var(--baca-subtle);
 }
+/*
+ * Wide screens: side panels show their full content without their own scrollbar and the
+ * page scrolls instead. Chat columns stay in view, capped at the window height, and long
+ * chats scroll inside them. Narrower screens open the panels as overlays, which keep
+ * their own scroll, and full screen has no page to scroll.
+ */
+@media (min-width: 1101px) {
+	.baca-ai-root:not(.is-fullscreen):has(> :is(.baca-pg, .baca-ws, .baca-img)) {
+		height: auto;
+		overflow: visible;
+	}
+	.baca-ai-root:not(.is-fullscreen) > :is(.baca-pg, .baca-ws, .baca-img) {
+		/* clip, unlike hidden, keeps the rounded corners without breaking the sticky chat column. */
+		overflow: clip;
+	}
+	.baca-ai-root:not(.is-fullscreen) > :is(.baca-pg, .baca-ws, .baca-img) > :is(.baca-side, .baca-ws__details, .baca-img__main),
+	.baca-ai-root:not(.is-fullscreen) .baca-ws__side-scroll {
+		overflow: visible;
+	}
+	.baca-ai-root:not(.is-fullscreen) > :is(.baca-pg, .baca-ws) > :is(.baca-pg__center, .baca-ws__main) {
+		position: sticky;
+		top: 32px;
+		align-self: start;
+		height: 100%;
+		max-height: calc(100vh - 32px);
+		/* A chat column never makes the row taller. */
+		contain: size;
+	}
+}
 
 /* ---------- Playground ---------- */
 .baca-pg {
@@ -1138,11 +1167,11 @@ body.baca-ai-admin #wpfooter {
 }
 .baca-grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
-	gap: 0.75rem;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
+	gap: 0.6rem;
 }
 .baca-grid--results {
-	grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
 }
 .baca-card {
 	border: 1px solid var(--baca-border);
@@ -1166,23 +1195,67 @@ body.baca-ai-admin #wpfooter {
 	background-size: 400% 100%;
 	animation: baca-shimmer 1.4s ease infinite;
 }
-.baca-card__body {
-	padding: 0.5rem 0.65rem;
+/* Minimal image card: the image, a favorite star and a saved marker. Other actions are in the details popup. */
+.baca-card__status {
+	position: absolute;
+	inset-inline: 0;
+	bottom: 0.6rem;
+	text-align: center;
 	font-size: 12px;
 	color: var(--baca-text-muted);
 }
-.baca-card__actions {
-	display: flex;
-	gap: 2px;
-	padding: 0 0.4rem 0.4rem;
-	flex-wrap: wrap;
-}
 .baca-card__fav {
 	position: absolute;
-	top: 6px;
-	right: 6px;
-	background: rgba(255, 255, 255, 0.9);
+	top: 0.4rem;
+	inset-inline-end: 0.4rem;
+	z-index: 1;
+	width: 24px;
+	height: 24px;
 	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.94);
+	box-shadow: var(--baca-shadow-sm);
+	opacity: 0;
+	transition: opacity 0.15s ease;
+}
+.baca-card__fav .dashicons {
+	font-size: 15px;
+	width: 15px;
+	height: 15px;
+}
+/* The star shows on hover and keyboard focus; a favorite keeps it visible. */
+.baca-card:is(:hover, :focus-within) .baca-card__fav,
+.baca-card__fav.is-active {
+	opacity: 1;
+}
+/* Touch screens have no hover, so the star stays visible. */
+@media (hover: none) {
+	.baca-card__fav {
+		opacity: 1;
+	}
+}
+.baca-card__saved {
+	position: absolute;
+	top: 0.4rem;
+	inset-inline-start: 0.4rem;
+	z-index: 1;
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.94);
+	color: var(--baca-success);
+	box-shadow: var(--baca-shadow-sm);
+}
+.baca-card__saved .dashicons {
+	font-size: 18px;
+	width: 18px;
+	height: 18px;
+}
+@media (prefers-reduced-motion: reduce) {
+	.baca-card__fav {
+		transition: none;
+	}
 }
 .baca-filters {
 	display: flex;
@@ -1205,6 +1278,16 @@ body.baca-ai-admin #wpfooter {
 	max-width: 100%;
 	border-radius: 10px;
 	background: repeating-conic-gradient(#f1f5f9 0% 25%, #fff 0% 50%) 50% / 16px 16px;
+}
+.baca-viewer__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 0.75rem;
+}
+/* Delete sits apart from the other actions. */
+.baca-viewer__delete {
+	margin-inline-start: auto;
 }
 .baca-maskcanvas {
 	max-width: 100%;

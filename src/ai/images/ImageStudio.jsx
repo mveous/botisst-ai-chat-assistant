@@ -73,7 +73,7 @@ function Studio( { boot } ) {
 	const [ results, setResults ] = useState( [] );
 	const [ pending, setPending ] = useState( 0 );
 	const [ history, setHistory ] = useState( { items: [], total: 0, pages: 0, loading: true } );
-	const [ filters, setFilters ] = useState( { search: '', provider: '', model: '', from: '', to: '', favorite: false, saved: false } );
+	const [ filters, setFilters ] = useState( { provider: '', model: '', from: '', to: '', favorite: false, saved: false } );
 	const [ page, setPage ] = useState( 1 );
 	const [ view, setView ] = useState( null );
 	const [ saving, setSaving ] = useState( null );
@@ -213,6 +213,16 @@ function Studio( { boot } ) {
 		notify( item.attachment_id ? __( 'History entry deleted. The Media Library image was kept.', 'botisst-ai-chat-assistant' ) : __( 'Image deleted.', 'botisst-ai-chat-assistant' ) );
 	};
 
+	const download = ( item ) => {
+		const ext = item.mime.split( '/' )[ 1 ];
+		downloadUrl( item.url, `botisst-${ item.id }.${ ext === 'jpeg' ? 'jpg' : ext }` );
+	};
+
+	const copyUrl = async ( item ) => {
+		const ok = await copyText( item.url );
+		notify( ok ? __( 'URL copied.', 'botisst-ai-chat-assistant' ) : __( 'Could not copy.', 'botisst-ai-chat-assistant' ), ok ? 'success' : 'error' );
+	};
+
 	const reuse = ( item ) => {
 		setPrompt( item.prompt );
 		setNegative( item.negative_prompt || '' );
@@ -228,24 +238,19 @@ function Studio( { boot } ) {
 	const regenerate = ( item ) =>
 		generate( { provider: item.provider, model: item.model, prompt: item.prompt, negative_prompt: item.negative_prompt, style: item.style, aspect_ratio: item.params?.aspect_ratio, quality: item.params?.quality, format: item.params?.format, n: 1, transparent: item.params?.transparent } ).then( () => setView( null ) );
 
+	// Minimal card: just the image and a favorite star. Every other action is in the details popup.
 	const card = ( item ) => (
 		<div className="baca-card" key={ item.id }>
-			<button type="button" className="baca-card__open" onClick={ () => setView( item ) } aria-label={ __( 'View image details', 'botisst-ai-chat-assistant' ) }>
+			<button type="button" className="baca-card__open" onClick={ () => setView( item ) } aria-label={ __( 'View image details', 'botisst-ai-chat-assistant' ) } title={ item.prompt }>
 				<img className="baca-card__img" src={ item.url } alt={ item.prompt } loading="lazy" />
 			</button>
+			{ item.attachment_id > 0 && (
+				<span className="baca-card__saved" title={ __( 'In Media Library', 'botisst-ai-chat-assistant' ) }>
+					<span className="dashicons dashicons-yes-alt" aria-hidden="true" />
+					<span className="screen-reader-text">{ __( 'In Media Library', 'botisst-ai-chat-assistant' ) }</span>
+				</span>
+			) }
 			<IconButton className="baca-card__fav" icon={ item.favorite ? 'star-filled' : 'star-empty' } label={ item.favorite ? __( 'Remove favorite', 'botisst-ai-chat-assistant' ) : __( 'Add to favorites', 'botisst-ai-chat-assistant' ) } onClick={ () => toggleFav( item ) } active={ item.favorite } />
-			<div className="baca-card__body" title={ item.prompt }>
-				{ item.width }×{ item.height } · { item.model }
-				{ item.attachment_id > 0 && <> · <span className="baca-badge">{ __( 'In library', 'botisst-ai-chat-assistant' ) }</span></> }
-			</div>
-			<div className="baca-card__actions">
-				<IconButton icon="admin-media" label={ item.attachment_id ? __( 'Already in Media Library', 'botisst-ai-chat-assistant' ) : __( 'Save to Media Library', 'botisst-ai-chat-assistant' ) } disabled={ item.attachment_id > 0 } onClick={ () => setSaving( item ) } />
-				<IconButton icon="download" label={ __( 'Download', 'botisst-ai-chat-assistant' ) } onClick={ () => downloadUrl( item.url, `botisst-${ item.id }.${ item.mime.split( '/' )[ 1 ] === 'jpeg' ? 'jpg' : item.mime.split( '/' )[ 1 ] }` ) } />
-				<IconButton icon="admin-links" label={ __( 'Copy image URL', 'botisst-ai-chat-assistant' ) } onClick={ async () => notify( ( await copyText( item.url ) ) ? __( 'URL copied.', 'botisst-ai-chat-assistant' ) : __( 'Could not copy.', 'botisst-ai-chat-assistant' ), 'success' ) } />
-				<IconButton icon="edit" label={ __( 'Edit image', 'botisst-ai-chat-assistant' ) } onClick={ () => setEditing( item ) } />
-				<IconButton icon="update" label={ __( 'Regenerate', 'botisst-ai-chat-assistant' ) } disabled={ busy } onClick={ () => regenerate( item ) } />
-				<IconButton icon="trash" label={ __( 'Delete from history', 'botisst-ai-chat-assistant' ) } onClick={ () => setDelItem( item ) } />
-			</div>
 		</div>
 	);
 
@@ -326,13 +331,12 @@ function Studio( { boot } ) {
 					<h2 className="baca-panel-title">{ __( 'Results', 'botisst-ai-chat-assistant' ) }</h2>
 					{ ! results.length && ! pending && <EmptyState icon="format-image" title={ __( 'Your images appear here', 'botisst-ai-chat-assistant' ) }>{ __( 'Write a prompt, pick a style and press Generate.', 'botisst-ai-chat-assistant' ) }</EmptyState> }
 					<div className="baca-grid baca-grid--results">
-						{ pending > 0 && Array.from( { length: pending } ).map( ( _, i ) => <div className="baca-card" key={ 'p' + i } aria-busy="true"><div className="baca-card__skeleton" /><div className="baca-card__body">{ __( 'Generating…', 'botisst-ai-chat-assistant' ) }</div></div> ) }
+						{ pending > 0 && Array.from( { length: pending } ).map( ( _, i ) => <div className="baca-card" key={ 'p' + i } aria-busy="true"><div className="baca-card__skeleton" /><span className="baca-card__status">{ __( 'Generating…', 'botisst-ai-chat-assistant' ) }</span></div> ) }
 						{ results.map( card ) }
 					</div>
 
 					<h2 className="baca-panel-title" style={ { marginTop: 28 } }>{ __( 'History', 'botisst-ai-chat-assistant' ) }</h2>
 					<div className="baca-filters">
-						<input className="baca-input" type="search" placeholder={ __( 'Search prompts…', 'botisst-ai-chat-assistant' ) } aria-label={ __( 'Search prompts', 'botisst-ai-chat-assistant' ) } value={ filters.search } onChange={ ( e ) => { setPage( 1 ); setFilters( { ...filters, search: e.target.value } ); } } />
 						<select className="baca-input" aria-label={ __( 'Filter by provider', 'botisst-ai-chat-assistant' ) } value={ filters.provider } onChange={ ( e ) => { setPage( 1 ); setFilters( { ...filters, provider: e.target.value, model: '' } ); } }>
 							<option value="">{ __( 'All providers', 'botisst-ai-chat-assistant' ) }</option>
 							{ boot.providers.map( ( p ) => <option key={ p.id } value={ p.id }>{ p.label }</option> ) }
@@ -373,12 +377,23 @@ function Studio( { boot } ) {
 							</dl>
 							<h3 style={ { fontSize: 13 } }>{ __( 'Prompt', 'botisst-ai-chat-assistant' ) }</h3>
 							<p style={ { whiteSpace: 'pre-wrap' } }>{ view.prompt }</p>
-							<div style={ { display: 'flex', gap: 6, flexWrap: 'wrap' } }>
-								<Button size="sm" onClick={ () => reuse( view ) }>{ __( 'Reuse prompt', 'botisst-ai-chat-assistant' ) }</Button>
-								<Button size="sm" onClick={ () => regenerate( view ) } disabled={ busy }>{ __( 'Regenerate', 'botisst-ai-chat-assistant' ) }</Button>
-								<Button size="sm" onClick={ () => { setEditing( view ); setView( null ); } }>{ __( 'Edit', 'botisst-ai-chat-assistant' ) }</Button>
-								<Button size="sm" variant="primary" disabled={ view.attachment_id > 0 } onClick={ () => { setSaving( view ); setView( null ); } }>{ __( 'Save to Media Library', 'botisst-ai-chat-assistant' ) }</Button>
-								{ view.attachment_id > 0 && <a className="baca-btn baca-btn-sm" href={ `${ window.baca_ai.admin_url }post.php?post=${ view.attachment_id }&action=edit` }>{ __( 'Open attachment', 'botisst-ai-chat-assistant' ) }</a> }
+							<div className="baca-viewer__actions">
+								{ view.attachment_id > 0 ? (
+									<a className="baca-btn baca-btn-primary baca-btn-sm" href={ `${ window.baca_ai.admin_url }post.php?post=${ view.attachment_id }&action=edit` }>
+										<span className="dashicons dashicons-admin-media" aria-hidden="true" />{ __( 'Open in Media Library', 'botisst-ai-chat-assistant' ) }
+									</a>
+								) : (
+									<Button size="sm" variant="primary" icon="admin-media" onClick={ () => { setSaving( view ); setView( null ); } }>{ __( 'Save to Media Library', 'botisst-ai-chat-assistant' ) }</Button>
+								) }
+								<Button size="sm" icon="download" onClick={ () => download( view ) }>{ __( 'Download', 'botisst-ai-chat-assistant' ) }</Button>
+								<Button size="sm" icon="admin-links" onClick={ () => copyUrl( view ) }>{ __( 'Copy URL', 'botisst-ai-chat-assistant' ) }</Button>
+								<Button size="sm" icon={ view.favorite ? 'star-filled' : 'star-empty' } aria-pressed={ !! view.favorite } onClick={ () => toggleFav( view ) }>{ view.favorite ? __( 'Favorited', 'botisst-ai-chat-assistant' ) : __( 'Favorite', 'botisst-ai-chat-assistant' ) }</Button>
+							</div>
+							<div className="baca-viewer__actions">
+								<Button size="sm" icon="controls-repeat" onClick={ () => reuse( view ) }>{ __( 'Reuse prompt', 'botisst-ai-chat-assistant' ) }</Button>
+								<Button size="sm" icon="update" onClick={ () => regenerate( view ) } disabled={ busy }>{ __( 'Regenerate', 'botisst-ai-chat-assistant' ) }</Button>
+								<Button size="sm" icon="edit" onClick={ () => { setEditing( view ); setView( null ); } }>{ __( 'Edit', 'botisst-ai-chat-assistant' ) }</Button>
+								<Button size="sm" variant="danger" icon="trash" className="baca-viewer__delete" onClick={ () => setDelItem( view ) }>{ __( 'Delete', 'botisst-ai-chat-assistant' ) }</Button>
 							</div>
 						</div>
 					</div>

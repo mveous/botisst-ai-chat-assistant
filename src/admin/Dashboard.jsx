@@ -9,6 +9,7 @@ import ChatSessionsTab from './components/ChatSessionsTab';
 import ChatPreviewTab from './components/ChatPreviewTab';
 import SetupWizard from './components/SetupWizard';
 import AiToolkitTab from './components/AiToolkitTab';
+import AiUsageTab from './components/AiUsageTab';
 
 const TABS = [
 	{ id: 'api-keys', label: __('API Keys', 'botisst-ai-chat-assistant'), icon: 'dashicons-rest-api', desc: __('Configure your AI providers and select your preferred chatbot models.', 'botisst-ai-chat-assistant'), component: ApiKeysTab },
@@ -17,16 +18,25 @@ const TABS = [
 	{ id: 'instructions', label: __('Instructions', 'botisst-ai-chat-assistant'), icon: 'dashicons-edit', desc: __('Set how your chatbot talks, what it helps with, and how creative its replies are.', 'botisst-ai-chat-assistant'), component: InstructionsTab },
 	{ id: 'knowledge-base', label: __('Knowledge Base', 'botisst-ai-chat-assistant'), icon: 'dashicons-database', desc: __('Provide custom text, links, documents, and index your website content for the chatbot to learn from.', 'botisst-ai-chat-assistant'), component: KnowledgeBaseTab },
 	{ id: 'chat-sessions', label: __('Chat Sessions', 'botisst-ai-chat-assistant'), icon: 'dashicons-format-chat', desc: __('View and manage recent conversations with your AI assistant.', 'botisst-ai-chat-assistant'), component: ChatSessionsTab },
-	{ id: 'ai-toolkit', label: __('AI Toolkit', 'botisst-ai-chat-assistant'), icon: 'dashicons-superhero-alt', desc: __('Enable or disable the Playground, Image Generator, Workspace and Gutenberg Copilot, and set shared AI defaults, limits and permissions.', 'botisst-ai-chat-assistant'), component: AiToolkitTab },
+	{ id: 'ai-toolkit', label: __('Toolkit Settings', 'botisst-ai-chat-assistant'), icon: 'dashicons-admin-generic', desc: __('Set shared AI defaults, limits and permissions for the Playground, Image Generator, Workspace and Gutenberg Copilot.', 'botisst-ai-chat-assistant'), component: AiToolkitTab },
 	{ id: 'chat-preview', label: __('Chat Preview', 'botisst-ai-chat-assistant'), icon: 'dashicons-welcome-view-site', desc: __('See how your chatbot appears to your website visitors.', 'botisst-ai-chat-assistant'), component: ChatPreviewTab },
+	{ id: 'ai-usage', label: __('AI Usage', 'botisst-ai-chat-assistant'), icon: 'dashicons-chart-bar', desc: __('See how much each AI Toolkit tool and model was used, and what it is estimated to cost.', 'botisst-ai-chat-assistant'), component: AiUsageTab },
 ];
 
 const NAV_GROUPS = [
 	{ label: __( 'Setup', 'botisst-ai-chat-assistant' ), items: [ 'api-keys', 'chatbot-settings', 'display-settings', 'instructions' ] },
 	{ label: __( 'Knowledge', 'botisst-ai-chat-assistant' ), items: [ 'knowledge-base' ] },
 	{ label: __( 'AI Toolkit', 'botisst-ai-chat-assistant' ), items: [ 'ai-toolkit' ] },
-	{ label: __( 'Monitor', 'botisst-ai-chat-assistant' ), items: [ 'chat-sessions', 'chat-preview' ] },
+	{ label: __( 'Monitor', 'botisst-ai-chat-assistant' ), items: [ 'chat-sessions', 'chat-preview', 'ai-usage' ] },
 ];
+
+// Toolkit tools open on their own admin screens, so they are links rather than tabs.
+const TOOLKIT_ICONS = {
+	playground: 'dashicons-lightbulb',
+	images: 'dashicons-format-image',
+	workspace: 'dashicons-welcome-write-blog',
+};
+const TOOLKIT_LINKS = window.baca_data?.toolkit_links || [];
 
 export default function Dashboard({ settings: initialSettings }) {
 	const [settings, setSettings] = useState(initialSettings);
@@ -74,14 +84,6 @@ export default function Dashboard({ settings: initialSettings }) {
 		}
 	}, [activeTab, availableTabs]);
 
-	useEffect(() => {
-		// Keep the active tab visible inside the scrollable mobile tab bar.
-		const activeButton = document.querySelector('.baca-tabs .baca-tab.active');
-		if (activeButton && typeof activeButton.scrollIntoView === 'function') {
-			activeButton.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-		}
-	}, [activeTab]);
-
 	useEffect( () => {
 		const syncTabFromHash = () => {
 			const hash = window.location.hash.replace( '#', '' );
@@ -121,38 +123,46 @@ export default function Dashboard({ settings: initialSettings }) {
 				showNotice={showNotice}
 			/>
 			<header className="baca-dashboard-header">
-				<div className="baca-brand">
-					<span className="dashicons dashicons-format-chat" aria-hidden="true"></span>
-					<span>{__('Botisst', 'botisst-ai-chat-assistant')}</span>
+				<div className="baca-dashboard-header__inner">
+					<div className="baca-brand">
+						<span className="dashicons dashicons-format-chat" aria-hidden="true"></span>
+						<span>{__('Botisst', 'botisst-ai-chat-assistant')}</span>
+					</div>
+					<nav className="baca-tabs" role="tablist" aria-label={__('Settings sections', 'botisst-ai-chat-assistant')}>
+						{NAV_GROUPS.map((group) => (
+							<div className="baca-nav-group" key={group.label}>
+								<span className="baca-nav-group__label">{group.label}</span>
+								{group.items.includes('ai-toolkit') && TOOLKIT_LINKS.map((link) => (
+									<a key={link.id} className="baca-tab" href={link.url} title={link.label}>
+										<span className={`dashicons ${TOOLKIT_ICONS[link.id] || 'dashicons-admin-tools'}`} aria-hidden="true"></span>
+										<span className="baca-tab-label">{link.label}</span>
+									</a>
+								))}
+								{group.items.map((tabId) => {
+									const tab = availableTabs.find((t) => t.id === tabId);
+									if (!tab) {
+										return null;
+									}
+									return (
+										<button
+											key={tab.id}
+											type="button"
+											role="tab"
+											title={tab.label}
+											aria-selected={activeTab === tab.id}
+											tabIndex={activeTab === tab.id ? 0 : -1}
+											className={`baca-tab ${activeTab === tab.id ? 'active' : ''}`}
+											onClick={handleTabClick(tab.id)}
+										>
+											<span className={`dashicons ${tab.icon}`} aria-hidden="true"></span>
+											<span className="baca-tab-label">{tab.label}</span>
+										</button>
+									);
+								})}
+							</div>
+						))}
+					</nav>
 				</div>
-				<nav className="baca-tabs" role="tablist" aria-label={__('Settings sections', 'botisst-ai-chat-assistant')}>
-					{NAV_GROUPS.map((group) => (
-						<div className="baca-nav-group" key={group.label}>
-							<span className="baca-nav-group__label">{group.label}</span>
-							{group.items.map((tabId) => {
-								const tab = availableTabs.find((t) => t.id === tabId);
-								if (!tab) {
-									return null;
-								}
-								return (
-									<button
-										key={tab.id}
-										type="button"
-										role="tab"
-										title={tab.label}
-										aria-selected={activeTab === tab.id}
-										tabIndex={activeTab === tab.id ? 0 : -1}
-										className={`baca-tab ${activeTab === tab.id ? 'active' : ''}`}
-										onClick={handleTabClick(tab.id)}
-									>
-										<span className={`dashicons ${tab.icon}`} aria-hidden="true"></span>
-										<span className="baca-tab-label">{tab.label}</span>
-									</button>
-								);
-							})}
-						</div>
-					))}
-				</nav>
 			</header>
 
 			<main className="baca-content">

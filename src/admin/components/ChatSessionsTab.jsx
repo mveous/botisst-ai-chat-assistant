@@ -2,6 +2,7 @@ import { useState, useMemo, useCallback, useEffect, useRef } from '@wordpress/el
 import { __, sprintf } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
 import { ConfirmDialog } from './ui';
+import Pagination from './Pagination';
 
 function parseMessages( content ) {
 	if ( ! content ) {
@@ -93,28 +94,6 @@ function sessionMatchesSearch( session, query ) {
 		( session.model || '' ).toLowerCase().includes( q ) ||
 		lastMsg.includes( q )
 	);
-}
-
-function buildPageNumbers( current, total ) {
-	if ( total <= 7 ) {
-		return Array.from( { length: total }, ( _, i ) => i + 1 );
-	}
-	const pages = new Set( [ 1, total, current ] );
-	if ( current > 2 ) {
-		pages.add( current - 1 );
-	}
-	if ( current < total - 1 ) {
-		pages.add( current + 1 );
-	}
-	const sorted = [ ...pages ].sort( ( a, b ) => a - b );
-	const result = [];
-	for ( let i = 0; i < sorted.length; i++ ) {
-		if ( i > 0 && sorted[ i ] - sorted[ i - 1 ] > 1 ) {
-			result.push( '…' );
-		}
-		result.push( sorted[ i ] );
-	}
-	return result;
 }
 
 export default function ChatSessionsTab( { showNotice } ) {
@@ -421,7 +400,6 @@ export default function ChatSessionsTab( { showNotice } ) {
 		printWindow.print();
 	}, [ selectedSession, showNotice ] );
 
-	const pageNumbers = buildPageNumbers( Math.min( currentPage, totalPages ), totalPages );
 	const showingFrom = filteredSessions.length ? ( Math.min( currentPage, totalPages ) - 1 ) * perPage + 1 : 0;
 	const showingTo = Math.min( Math.min( currentPage, totalPages ) * perPage, filteredSessions.length );
 
@@ -662,45 +640,12 @@ export default function ChatSessionsTab( { showNotice } ) {
 									aria-label={ __( 'Sessions per page', 'botisst-ai-chat-assistant' ) }
 								/>
 							</div>
-							{ totalPages > 1 && (
-								<nav className="baca-sessions-pagination" aria-label={ __( 'Sessions pagination', 'botisst-ai-chat-assistant' ) }>
-								<button
-									type="button"
-									className="baca-sessions-page-btn"
-									disabled={ currentPage <= 1 }
-									onClick={ () => setCurrentPage( ( p ) => Math.max( 1, p - 1 ) ) }
-									aria-label={ __( 'Previous page', 'botisst-ai-chat-assistant' ) }
-								>
-									<span className="dashicons dashicons-arrow-left-alt2" aria-hidden="true" />
-								</button>
-								{ pageNumbers.map( ( page, idx ) =>
-									page === '…' ? (
-										<span key={ `ellipsis-${ idx }` } className="baca-sessions-page-ellipsis">
-											…
-										</span>
-									) : (
-										<button
-											key={ page }
-											type="button"
-											className={ `baca-sessions-page-num ${ currentPage === page ? 'is-active' : '' }` }
-											onClick={ () => setCurrentPage( page ) }
-											aria-current={ currentPage === page ? 'page' : undefined }
-										>
-											{ page }
-										</button>
-									)
-								) }
-								<button
-									type="button"
-									className="baca-sessions-page-btn"
-									disabled={ currentPage >= totalPages }
-									onClick={ () => setCurrentPage( ( p ) => Math.min( totalPages, p + 1 ) ) }
-									aria-label={ __( 'Next page', 'botisst-ai-chat-assistant' ) }
-								>
-									<span className="dashicons dashicons-arrow-right-alt2" aria-hidden="true" />
-								</button>
-								</nav>
-							) }
+							<Pagination
+								current={ Math.min( currentPage, totalPages ) }
+								total={ totalPages }
+								onChange={ setCurrentPage }
+								label={ __( 'Sessions pagination', 'botisst-ai-chat-assistant' ) }
+							/>
 						</div>
 					</footer>
 				</>

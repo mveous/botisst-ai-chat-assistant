@@ -2,14 +2,6 @@ import { useState, useEffect, useMemo } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
 
-const MODULES = () => [
-	[ 'chatbot', __( 'AI Chatbot', 'botisst-ai-chat-assistant' ), __( 'The floating / shortcode chatbot on your public site.', 'botisst-ai-chat-assistant' ) ],
-	[ 'playground', __( 'AI Playground', 'botisst-ai-chat-assistant' ), __( 'Test models, prompts, parameters and your knowledge base.', 'botisst-ai-chat-assistant' ) ],
-	[ 'images', __( 'AI Image Generator', 'botisst-ai-chat-assistant' ), __( 'Generate, edit and save images to the Media Library.', 'botisst-ai-chat-assistant' ) ],
-	[ 'workspace', __( 'AI Workspace', 'botisst-ai-chat-assistant' ), __( 'A ChatGPT-style workspace inside WordPress admin.', 'botisst-ai-chat-assistant' ) ],
-	[ 'copilot', __( 'Gutenberg AI Copilot', 'botisst-ai-chat-assistant' ), __( 'AI writing, SEO and image tools in the block editor.', 'botisst-ai-chat-assistant' ) ],
-];
-
 const CAP_OPTIONS = () => [
 	[ 'manage_options', __( 'Administrators only', 'botisst-ai-chat-assistant' ) ],
 	[ 'edit_others_posts', __( 'Editors and above', 'botisst-ai-chat-assistant' ) ],
@@ -17,17 +9,54 @@ const CAP_OPTIONS = () => [
 	[ 'upload_files', __( 'Anyone who can upload files', 'botisst-ai-chat-assistant' ) ],
 ];
 
+const TOOL_LABELS = () => ( {
+	playground: __( 'Playground', 'botisst-ai-chat-assistant' ),
+	images: __( 'Image Generator', 'botisst-ai-chat-assistant' ),
+	workspace: __( 'Workspace', 'botisst-ai-chat-assistant' ),
+	copilot: __( 'Gutenberg Copilot', 'botisst-ai-chat-assistant' ),
+} );
+
+const TONES = [ 'professional', 'friendly', 'formal', 'casual', 'conversational', 'persuasive', 'educational', 'technical', 'creative', 'concise' ];
+
+function Card( { icon, title, desc, children } ) {
+	return (
+		<article className="baca-instructions-card">
+			<header className="baca-instructions-card__header">
+				<span className="baca-instructions-card__icon" aria-hidden="true"><span className={ `dashicons ${ icon }` } /></span>
+				<div className="baca-tk-card__heading">
+					<h3 className="baca-instructions-card__title">{ title }</h3>
+					{ desc && <p className="baca-tk-card__desc">{ desc }</p> }
+				</div>
+			</header>
+			<div className="baca-instructions-card__body baca-tk-card__body">{ children }</div>
+		</article>
+	);
+}
+
+function ToggleRow( { id, label, desc, checked, onChange, warning } ) {
+	return (
+		<div className={ `baca-tk-toggle${ warning ? ' is-warning' : '' }` }>
+			<div className="baca-tk-toggle__text">
+				<label className="baca-tk-toggle__label" htmlFor={ id }>{ label }</label>
+				{ desc && <p className="baca-bot-hint" id={ `${ id }-desc` }>{ desc }</p> }
+			</div>
+			<label className="baca-toggle" htmlFor={ id }>
+				<input id={ id } type="checkbox" checked={ checked } aria-describedby={ desc ? `${ id }-desc` : undefined } onChange={ ( e ) => onChange( e.target.checked ) } />
+				<span className="baca-toggle-slider" aria-hidden="true" />
+			</label>
+		</div>
+	);
+}
+
 export default function AiToolkitTab( { showNotice } ) {
 	const [ s, setS ] = useState( null );
 	const [ boot, setBoot ] = useState( null );
-	const [ usage, setUsage ] = useState( null );
 	const [ saving, setSaving ] = useState( false );
 	const [ dirty, setDirty ] = useState( false );
 
 	useEffect( () => {
 		apiFetch( { path: '/baca/v1/ai/settings' } ).then( setS ).catch( ( e ) => showNotice( e.message, 'error' ) );
 		apiFetch( { path: '/baca/v1/ai/bootstrap' } ).then( setBoot ).catch( () => {} );
-		apiFetch( { path: '/baca/v1/ai/usage' } ).then( setUsage ).catch( () => {} );
 	}, [ showNotice ] );
 
 	const set = ( k, v ) => {
@@ -39,7 +68,7 @@ export default function AiToolkitTab( { showNotice } ) {
 		setDirty( true );
 	};
 
-	const providerModels = ( kind ) => ( boot && s ? ( boot.models[ s.default_provider ] || [] ).filter( ( m ) => ( kind === 'image' ? m.image : kind === 'vision' ? m.vision : m.text ) ) : [] );
+	const providerModels = ( kind ) => ( boot && s ? ( boot.models[ s.default_provider ] || [] ).filter( ( m ) => ( kind === 'image' ? m.image : m.text ) ) : [] );
 	const configured = useMemo( () => ( boot ? boot.providers.filter( ( p ) => p.configured ) : [] ), [ boot ] );
 
 	if ( ! s ) {
@@ -64,8 +93,8 @@ export default function AiToolkitTab( { showNotice } ) {
 	const num = ( k, label, hint, min, max, step = 1 ) => (
 		<div className="baca-instructions-param">
 			<label className="baca-instructions-label" htmlFor={ `ai-${ k }` }>{ label }</label>
-			<input id={ `ai-${ k }` } type="number" className="baca-bot-input" min={ min } max={ max } step={ step } value={ s[ k ] } onChange={ ( e ) => set( k, e.target.value === '' ? '' : Number( e.target.value ) ) } />
-			{ hint && <p className="baca-bot-hint">{ hint }</p> }
+			<input id={ `ai-${ k }` } type="number" className="baca-bot-input" min={ min } max={ max } step={ step } value={ s[ k ] } aria-describedby={ hint ? `ai-${ k }-hint` : undefined } onChange={ ( e ) => set( k, e.target.value === '' ? '' : Number( e.target.value ) ) } />
+			{ hint && <p className="baca-bot-hint" id={ `ai-${ k }-hint` }>{ hint }</p> }
 		</div>
 	);
 
@@ -78,143 +107,111 @@ export default function AiToolkitTab( { showNotice } ) {
 		</div>
 	);
 
+	const automatic = [ '', __( 'Automatic', 'botisst-ai-chat-assistant' ) ];
+	const tools = TOOL_LABELS();
+
 	return (
 		<div className="baca-instructions-settings">
 			<form onSubmit={ save }>
-				<article className="baca-instructions-card">
-					<header className="baca-instructions-card__header">
-						<span className="baca-instructions-card__icon" aria-hidden="true"><span className="dashicons dashicons-admin-plugins" /></span>
-						<h3 className="baca-instructions-card__title">{ __( 'Modules', 'botisst-ai-chat-assistant' ) }</h3>
-					</header>
-					<div className="baca-instructions-card__body">
-						<p className="baca-bot-hint">{ __( 'Disabled modules load no scripts, styles or menu items. All modules are free; you only pay your AI provider for usage.', 'botisst-ai-chat-assistant' ) }</p>
-						{ MODULES().map( ( [ id, label, desc ] ) => (
-							<div key={ id } style={ { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '10px 0', borderBottom: '1px solid #f1f5f9' } }>
-								<div>
-									<strong>{ label }</strong>
-									<p className="baca-bot-hint" style={ { margin: 0 } }>{ desc }</p>
+				<Card
+					icon="dashicons-admin-generic"
+					title={ __( 'Defaults', 'botisst-ai-chat-assistant' ) }
+					desc={ <>{ __( 'What every tool starts with. API keys are shared with the chatbot and managed under', 'botisst-ai-chat-assistant' ) } <a href="#api-keys">{ __( 'API Keys', 'botisst-ai-chat-assistant' ) }</a>.</> }
+				>
+					<section className="baca-tk-section">
+						<h4 className="baca-tk-section__title">{ __( 'Models', 'botisst-ai-chat-assistant' ) }</h4>
+						<div className="baca-tk-grid baca-tk-grid--3">
+							{ select( __( 'Provider', 'botisst-ai-chat-assistant' ), s.default_provider, ( v ) => set( 'default_provider', v ), [ automatic, ...configured.map( ( p ) => [ p.id, p.label ] ) ], 'ai-provider' ) }
+							{ select( __( 'Text model', 'botisst-ai-chat-assistant' ), s.default_text_model, ( v ) => set( 'default_text_model', v ), [ automatic, ...providerModels( 'text' ).map( ( m ) => [ m.id, m.name || m.id ] ) ], 'ai-text-model' ) }
+							{ select( __( 'Image model', 'botisst-ai-chat-assistant' ), s.default_image_model, ( v ) => set( 'default_image_model', v ), [ automatic, ...providerModels( 'image' ).map( ( m ) => [ m.id, m.name || m.id ] ) ], 'ai-image-model' ) }
+						</div>
+					</section>
+
+					<section className="baca-tk-section">
+						<h4 className="baca-tk-section__title">{ __( 'Generation', 'botisst-ai-chat-assistant' ) }</h4>
+						<div className="baca-tk-grid baca-tk-grid--3">
+							<div className="baca-instructions-param">
+								<div className="baca-instructions-param__head">
+									<label htmlFor="ai-temperature">{ __( 'Temperature', 'botisst-ai-chat-assistant' ) }</label>
+									<span className="baca-instructions-value-badge">{ Number( s.temperature || 0 ).toFixed( 1 ) }</span>
 								</div>
-								<label className="baca-toggle">
-									<input type="checkbox" aria-label={ label } checked={ !! s.modules[ id ] } onChange={ ( e ) => setIn( 'modules', id, e.target.checked ) } />
-									<span className="baca-toggle-slider" />
-								</label>
+								<input id="ai-temperature" type="range" className="baca-instructions-range" min={ 0 } max={ 2 } step={ 0.1 } value={ s.temperature } onChange={ ( e ) => set( 'temperature', Number( e.target.value ) ) } />
+								<div className="baca-instructions-range-labels" aria-hidden="true"><span>{ __( 'Precise', 'botisst-ai-chat-assistant' ) }</span><span>{ __( 'Creative', 'botisst-ai-chat-assistant' ) }</span></div>
 							</div>
+							{ num( 'max_tokens', __( 'Default output tokens', 'botisst-ai-chat-assistant' ), __( 'Reply length a tool asks for by default.', 'botisst-ai-chat-assistant' ), 16, 200000 ) }
+							{ num( 'max_tokens_limit', __( 'Output token limit', 'botisst-ai-chat-assistant' ), __( 'The most any user can request.', 'botisst-ai-chat-assistant' ), 16, 200000 ) }
+						</div>
+						<div className="baca-instructions-param">
+							<label className="baca-instructions-label" htmlFor="ai-system">{ __( 'System instructions', 'botisst-ai-chat-assistant' ) }</label>
+							<textarea id="ai-system" className="baca-instructions-textarea baca-tk-textarea" rows={ 3 } value={ s.default_system_prompt } aria-describedby="ai-system-hint" placeholder={ __( 'You are a helpful assistant…', 'botisst-ai-chat-assistant' ) } onChange={ ( e ) => set( 'default_system_prompt', e.target.value ) } />
+							<p className="baca-bot-hint" id="ai-system-hint">{ __( 'Starting instructions for new Playground and Workspace chats.', 'botisst-ai-chat-assistant' ) }</p>
+						</div>
+					</section>
+				</Card>
+
+				<Card icon="dashicons-dashboard" title={ __( 'Limits', 'botisst-ai-chat-assistant' ) } desc={ __( 'Keep requests fast and costs predictable.', 'botisst-ai-chat-assistant' ) }>
+					<div className="baca-tk-grid baca-tk-grid--4">
+						{ num( 'timeout', __( 'Request timeout (s)', 'botisst-ai-chat-assistant' ), '', 10, 600 ) }
+						{ num( 'max_images', __( 'Images per request', 'botisst-ai-chat-assistant' ), '', 1, 10 ) }
+						{ num( 'max_upload_mb', __( 'Max attachment (MB)', 'botisst-ai-chat-assistant' ), '', 1, 64 ) }
+						{ num( 'rate_limit_per_minute', __( 'Requests per user / min', 'botisst-ai-chat-assistant' ), __( '0 turns the limit off.', 'botisst-ai-chat-assistant' ), 0, 1000 ) }
+					</div>
+				</Card>
+
+				<Card icon="dashicons-shield" title={ __( 'Permissions', 'botisst-ai-chat-assistant' ) } desc={ __( 'Users only see their own conversations and image history, and the AI never receives content they are not allowed to read.', 'botisst-ai-chat-assistant' ) }>
+					<div className="baca-tk-grid baca-tk-grid--2">
+						{ [ 'playground', 'images', 'workspace', 'copilot' ].map( ( m ) => (
+							<div key={ m }>{ select( tools[ m ], s.capabilities[ m ], ( v ) => setIn( 'capabilities', m, v ), CAP_OPTIONS(), `ai-cap-${ m }` ) }</div>
 						) ) }
 					</div>
-				</article>
+				</Card>
 
-				<article className="baca-instructions-card">
-					<header className="baca-instructions-card__header">
-						<span className="baca-instructions-card__icon" aria-hidden="true"><span className="dashicons dashicons-admin-generic" /></span>
-						<h3 className="baca-instructions-card__title">{ __( 'Defaults', 'botisst-ai-chat-assistant' ) }</h3>
-					</header>
-					<div className="baca-instructions-card__body">
-						<p className="baca-bot-hint">{ __( 'Provider API keys are shared with the chatbot — manage them under AI Providers (API Keys).', 'botisst-ai-chat-assistant' ) }</p>
-						<div className="baca-instructions-params-grid">
-							{ select( __( 'Default provider', 'botisst-ai-chat-assistant' ), s.default_provider, ( v ) => set( 'default_provider', v ), [ [ '', __( 'Automatic', 'botisst-ai-chat-assistant' ) ], ...configured.map( ( p ) => [ p.id, p.label ] ) ], 'ai-provider' ) }
-							{ select( __( 'Default text model', 'botisst-ai-chat-assistant' ), s.default_text_model, ( v ) => set( 'default_text_model', v ), [ [ '', __( 'Automatic', 'botisst-ai-chat-assistant' ) ], ...providerModels( 'text' ).map( ( m ) => [ m.id, m.name || m.id ] ) ], 'ai-text-model' ) }
-							{ select( __( 'Default image model', 'botisst-ai-chat-assistant' ), s.default_image_model, ( v ) => set( 'default_image_model', v ), [ [ '', __( 'Automatic', 'botisst-ai-chat-assistant' ) ], ...providerModels( 'image' ).map( ( m ) => [ m.id, m.name || m.id ] ) ], 'ai-image-model' ) }
-							{ select( __( 'Default vision model', 'botisst-ai-chat-assistant' ), s.default_vision_model, ( v ) => set( 'default_vision_model', v ), [ [ '', __( 'Automatic', 'botisst-ai-chat-assistant' ) ], ...providerModels( 'vision' ).map( ( m ) => [ m.id, m.name || m.id ] ) ], 'ai-vision-model' ) }
-						</div>
-						<label className="baca-instructions-label" htmlFor="ai-system">{ __( 'Default system instructions', 'botisst-ai-chat-assistant' ) }</label>
-						<textarea id="ai-system" className="baca-instructions-textarea" rows={ 3 } value={ s.default_system_prompt } onChange={ ( e ) => set( 'default_system_prompt', e.target.value ) } />
-						<div className="baca-instructions-params-grid">
-							{ num( 'temperature', __( 'Default temperature', 'botisst-ai-chat-assistant' ), '', 0, 2, 0.1 ) }
-							{ num( 'max_tokens', __( 'Default max output tokens', 'botisst-ai-chat-assistant' ), '', 16, 200000 ) }
-							{ num( 'max_tokens_limit', __( 'Maximum token limit', 'botisst-ai-chat-assistant' ), __( 'Upper bound users can request.', 'botisst-ai-chat-assistant' ), 16, 200000 ) }
-							<div className="baca-instructions-param">
-								<label className="baca-instructions-label" htmlFor="ai-lang">{ __( 'Default language', 'botisst-ai-chat-assistant' ) }</label>
-								<input id="ai-lang" className="baca-bot-input" value={ s.language } onChange={ ( e ) => set( 'language', e.target.value ) } />
-							</div>
+				<Card icon="dashicons-edit-page" title={ __( 'Gutenberg Copilot', 'botisst-ai-chat-assistant' ) } desc={ __( 'Defaults for the AI sidebar in the block editor.', 'botisst-ai-chat-assistant' ) }>
+					<div className="baca-tk-grid baca-tk-grid--2">
+						{ select( __( 'Tone', 'botisst-ai-chat-assistant' ), s.copilot.default_tone, ( v ) => setIn( 'copilot', 'default_tone', v ), [ [ '', __( 'None', 'botisst-ai-chat-assistant' ) ], ...TONES.map( ( t ) => [ t, t.charAt( 0 ).toUpperCase() + t.slice( 1 ) ] ) ], 'ai-cp-tone' ) }
+						<div className="baca-instructions-param">
+							<label className="baca-instructions-label" htmlFor="ai-cp-lang">{ __( 'Output language', 'botisst-ai-chat-assistant' ) }</label>
+							<input id="ai-cp-lang" className="baca-bot-input" placeholder={ __( 'Match the content', 'botisst-ai-chat-assistant' ) } value={ s.copilot.default_language } onChange={ ( e ) => setIn( 'copilot', 'default_language', e.target.value ) } />
 						</div>
 					</div>
-				</article>
-
-				<article className="baca-instructions-card">
-					<header className="baca-instructions-card__header">
-						<span className="baca-instructions-card__icon" aria-hidden="true"><span className="dashicons dashicons-shield" /></span>
-						<h3 className="baca-instructions-card__title">{ __( 'Limits & permissions', 'botisst-ai-chat-assistant' ) }</h3>
-					</header>
-					<div className="baca-instructions-card__body">
-						<div className="baca-instructions-params-grid">
-							{ num( 'timeout', __( 'API request timeout (seconds)', 'botisst-ai-chat-assistant' ), '', 10, 600 ) }
-							{ num( 'max_images', __( 'Max images per request', 'botisst-ai-chat-assistant' ), '', 1, 10 ) }
-							{ num( 'max_upload_mb', __( 'Max attachment size (MB)', 'botisst-ai-chat-assistant' ), '', 1, 64 ) }
-							{ num( 'rate_limit_per_minute', __( 'Requests per user per minute', 'botisst-ai-chat-assistant' ), __( '0 disables the limit.', 'botisst-ai-chat-assistant' ), 0, 1000 ) }
-							{ [ [ 'playground', __( 'Who can use the Playground', 'botisst-ai-chat-assistant' ) ], [ 'images', __( 'Who can use the Image Generator', 'botisst-ai-chat-assistant' ) ], [ 'workspace', __( 'Who can use the Workspace', 'botisst-ai-chat-assistant' ) ], [ 'copilot', __( 'Who can use the Copilot', 'botisst-ai-chat-assistant' ) ] ].map( ( [ m, label ] ) =>
-								select( label, s.capabilities[ m ], ( v ) => setIn( 'capabilities', m, v ), CAP_OPTIONS(), `ai-cap-${ m }` )
-							) }
-						</div>
-						<p className="baca-bot-hint">{ __( 'Users can only see their own conversations and image history, and the AI never receives content they are not allowed to read.', 'botisst-ai-chat-assistant' ) }</p>
+					<div className="baca-tk-toggles">
+						<ToggleRow
+							id="ai-cp-seo"
+							label={ __( 'Detect SEO plugins', 'botisst-ai-chat-assistant' ) }
+							desc={ __( 'Shows guidance for Yoast, Rank Math, SEOPress and AIOSEO. Copilot never overwrites their fields.', 'botisst-ai-chat-assistant' ) }
+							checked={ !! s.copilot.seo_plugin_detection }
+							onChange={ ( v ) => setIn( 'copilot', 'seo_plugin_detection', v ) }
+						/>
 					</div>
-				</article>
+				</Card>
 
-				<article className="baca-instructions-card">
-					<header className="baca-instructions-card__header">
-						<span className="baca-instructions-card__icon" aria-hidden="true"><span className="dashicons dashicons-edit-page" /></span>
-						<h3 className="baca-instructions-card__title">{ __( 'Gutenberg Copilot', 'botisst-ai-chat-assistant' ) }</h3>
-					</header>
-					<div className="baca-instructions-card__body">
-						<div className="baca-instructions-params-grid">
-							{ select( __( 'Default tone', 'botisst-ai-chat-assistant' ), s.copilot.default_tone, ( v ) => setIn( 'copilot', 'default_tone', v ), [ [ '', __( 'None', 'botisst-ai-chat-assistant' ) ], ...[ 'professional', 'friendly', 'formal', 'casual', 'conversational', 'persuasive', 'educational', 'technical', 'creative', 'concise' ].map( ( t ) => [ t, t.charAt( 0 ).toUpperCase() + t.slice( 1 ) ] ) ], 'ai-cp-tone' ) }
-							<div className="baca-instructions-param">
-								<label className="baca-instructions-label" htmlFor="ai-cp-lang">{ __( 'Default output language', 'botisst-ai-chat-assistant' ) }</label>
-								<input id="ai-cp-lang" className="baca-bot-input" placeholder={ __( 'Match the content', 'botisst-ai-chat-assistant' ) } value={ s.copilot.default_language } onChange={ ( e ) => setIn( 'copilot', 'default_language', e.target.value ) } />
-							</div>
-						</div>
-						<label style={ { display: 'flex', gap: 8, alignItems: 'center', marginTop: 8 } }>
-							<input type="checkbox" checked={ !! s.copilot.seo_plugin_detection } onChange={ ( e ) => setIn( 'copilot', 'seo_plugin_detection', e.target.checked ) } />
-							{ __( 'Detect SEO plugins (Yoast, Rank Math, SEOPress, AIOSEO) to show guidance. Copilot never overwrites their fields.', 'botisst-ai-chat-assistant' ) }
-						</label>
+				<Card icon="dashicons-database" title={ __( 'Data & logging', 'botisst-ai-chat-assistant' ) }>
+					<div className="baca-tk-grid baca-tk-grid--2">
+						{ num( 'retention_days', __( 'Keep conversations for (days)', 'botisst-ai-chat-assistant' ), __( '0 keeps them until you delete them. Pinned and favorite conversations, and Media Library images, are never deleted automatically.', 'botisst-ai-chat-assistant' ), 0, 3650 ) }
 					</div>
-				</article>
-
-				<article className="baca-instructions-card">
-					<header className="baca-instructions-card__header">
-						<span className="baca-instructions-card__icon" aria-hidden="true"><span className="dashicons dashicons-database" /></span>
-						<h3 className="baca-instructions-card__title">{ __( 'Data & logging', 'botisst-ai-chat-assistant' ) }</h3>
-					</header>
-					<div className="baca-instructions-card__body">
-						<div className="baca-instructions-params-grid">
-							{ num( 'retention_days', __( 'Conversation retention (days)', 'botisst-ai-chat-assistant' ), __( '0 keeps data until you delete it. Pinned and favorite conversations are never auto-deleted. Media Library images are never deleted.', 'botisst-ai-chat-assistant' ), 0, 3650 ) }
-						</div>
-						<label style={ { display: 'flex', gap: 8, alignItems: 'center', margin: '8px 0' } }>
-							<input type="checkbox" checked={ !! s.delete_on_uninstall } onChange={ ( e ) => set( 'delete_on_uninstall', e.target.checked ) } />
-							{ __( 'Delete all AI Toolkit data (conversations, prompts, image history) when the plugin is uninstalled', 'botisst-ai-chat-assistant' ) }
-						</label>
-						<label style={ { display: 'flex', gap: 8, alignItems: 'center' } }>
-							<input type="checkbox" checked={ !! s.debug_logging } onChange={ ( e ) => set( 'debug_logging', e.target.checked ) } />
-							{ __( 'Debug logging (errors only, API keys and prompts are redacted)', 'botisst-ai-chat-assistant' ) }
-						</label>
+					<div className="baca-tk-toggles">
+						<ToggleRow
+							id="ai-debug"
+							label={ __( 'Debug logging', 'botisst-ai-chat-assistant' ) }
+							desc={ __( 'Logs errors only. API keys and prompts are redacted.', 'botisst-ai-chat-assistant' ) }
+							checked={ !! s.debug_logging }
+							onChange={ ( v ) => set( 'debug_logging', v ) }
+						/>
+						<ToggleRow
+							id="ai-delete-uninstall"
+							label={ __( 'Delete toolkit data on uninstall', 'botisst-ai-chat-assistant' ) }
+							desc={ __( 'Removes conversations, prompts and image history when the plugin is deleted. This cannot be undone.', 'botisst-ai-chat-assistant' ) }
+							checked={ !! s.delete_on_uninstall }
+							onChange={ ( v ) => set( 'delete_on_uninstall', v ) }
+							warning
+						/>
 					</div>
-				</article>
+				</Card>
 
-				{ usage && (
-					<article className="baca-instructions-card">
-						<header className="baca-instructions-card__header">
-							<span className="baca-instructions-card__icon" aria-hidden="true"><span className="dashicons dashicons-chart-bar" /></span>
-							<h3 className="baca-instructions-card__title">{ __( 'Usage (last 30 days)', 'botisst-ai-chat-assistant' ) }</h3>
-						</header>
-						<div className="baca-instructions-card__body">
-							{ ! usage.rows.length ? <p className="baca-bot-hint">{ __( 'No AI Toolkit requests recorded yet.', 'botisst-ai-chat-assistant' ) }</p> : (
-								<table className="widefat striped">
-									<thead><tr><th>{ __( 'Module', 'botisst-ai-chat-assistant' ) }</th><th>{ __( 'Model', 'botisst-ai-chat-assistant' ) }</th><th>{ __( 'Requests', 'botisst-ai-chat-assistant' ) }</th><th>{ __( 'Input tokens', 'botisst-ai-chat-assistant' ) }</th><th>{ __( 'Output tokens', 'botisst-ai-chat-assistant' ) }</th><th>{ __( 'Est. cost', 'botisst-ai-chat-assistant' ) }</th></tr></thead>
-									<tbody>
-										{ usage.rows.map( ( r, i ) => (
-											<tr key={ i }>
-												<td>{ r.module }</td><td>{ r.provider } / { r.model }</td><td>{ r.requests }</td>
-												<td>{ r.input_tokens ?? '—' }</td><td>{ r.output_tokens ?? '—' }</td>
-												<td>{ r.cost === null ? __( 'Unavailable', 'botisst-ai-chat-assistant' ) : `$${ Number( r.cost ).toFixed( 4 ) }` }</td>
-											</tr>
-										) ) }
-									</tbody>
-								</table>
-							) }
-						</div>
-					</article>
-				) }
-
-				<footer className="baca-instructions-footer">
+				<footer className={ `baca-tk-savebar${ dirty ? ' is-dirty' : '' }` }>
+					<span className="baca-tk-savebar__status" role="status">
+						{ dirty ? __( 'You have unsaved changes.', 'botisst-ai-chat-assistant' ) : __( 'No unsaved changes.', 'botisst-ai-chat-assistant' ) }
+					</span>
 					<button type="submit" className="baca-btn baca-btn-primary" disabled={ saving || ! dirty }>
 						{ saving ? <><span className="baca-spinner" aria-hidden="true" /> { __( 'Saving…', 'botisst-ai-chat-assistant' ) }</> : __( 'Save settings', 'botisst-ai-chat-assistant' ) }
 					</button>

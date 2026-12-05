@@ -219,18 +219,15 @@ class BACA_AI_REST {
 					'provider'      => $s['default_provider'],
 					'text_model'    => $s['default_text_model'],
 					'image_model'   => $s['default_image_model'],
-					'vision_model'  => $s['default_vision_model'],
 					'system'        => $s['default_system_prompt'],
 					'temperature'   => $s['temperature'],
 					'max_tokens'    => $s['max_tokens'],
-					'language'      => $s['language'],
 				],
 				'limits'    => [
 					'max_tokens'  => $s['max_tokens_limit'],
 					'max_images'  => $s['max_images'],
 					'max_upload'  => $s['max_upload_mb'],
 				],
-				'modules'   => $s['modules'],
 				'can'       => [
 					'playground' => BACA_AI_Settings::user_can( 'playground' ),
 					'images'     => BACA_AI_Settings::user_can( 'images' ),
@@ -272,7 +269,7 @@ class BACA_AI_REST {
 		global $wpdb;
 		$t = BACA_AI_Schema::table( 'ai_usage' );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin table.
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT module, provider, model, kind, COUNT(*) AS requests, SUM(input_tokens) AS input_tokens, SUM(output_tokens) AS output_tokens, SUM(cost_estimate) AS cost FROM `{$t}` WHERE created_at >= %s GROUP BY module, provider, model, kind ORDER BY requests DESC LIMIT 100", gmdate( 'Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS ) ), ARRAY_A );
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT module, provider, model, kind, COUNT(*) AS requests, SUM(input_tokens) AS input_tokens, SUM(output_tokens) AS output_tokens, SUM(cost_estimate) AS cost FROM `{$t}` WHERE created_at >= %s GROUP BY module, provider, model, kind ORDER BY requests DESC", gmdate( 'Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS ) ), ARRAY_A );
 		return new WP_REST_Response( [ 'days' => 30, 'rows' => $rows ], 200 );
 	}
 

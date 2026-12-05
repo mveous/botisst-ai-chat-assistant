@@ -100,7 +100,7 @@ class BACA_AI_Loader {
 	/**
 	 * Register the Botisst submenu structure.
 	 *
-	 * Order: Dashboard, AI Chatbot, AI Toolkit, Conversations, Settings.
+	 * Order: Dashboard, AI Chatbot, AI Toolkit, Conversations, Toolkit Settings.
 	 * `admin.php?page=baca` keeps working exactly as before.
 	 *
 	 * @return void
@@ -137,7 +137,7 @@ class BACA_AI_Loader {
 		if ( $save ) {
 			$items[] = [ 'baca-conversations', __( 'Conversations', $td ), 'manage_options', 'dashboard', [ 'tab' => 'chat-sessions' ], true ];
 		}
-		$items[] = [ 'baca-settings', __( 'Settings', $td ), 'manage_options', 'dashboard', [ 'tab' => 'ai-toolkit' ], true ];
+		$items[] = [ 'baca-settings', __( 'Toolkit Settings', $td ), 'manage_options', 'dashboard', [ 'tab' => 'ai-toolkit' ], true ];
 
 		foreach ( $items as $item ) {
 			list( $slug, $title, $cap, $type, $cfg ) = $item;
@@ -176,6 +176,23 @@ class BACA_AI_Loader {
 
 	private static function toolkit_url( $module ) {
 		return add_query_arg( [ 'page' => 'baca-ai-toolkit', 'tool' => $module ], admin_url( 'admin.php' ) );
+	}
+
+	/**
+	 * Toolkit tools the current user can open, for the dashboard navigation.
+	 *
+	 * @return array[] Each item has id, label and url.
+	 */
+	public static function toolkit_links() {
+		$links = [];
+		foreach ( self::$toolkit_tabs as $module => $label ) {
+			$links[] = [
+				'id'    => $module,
+				'label' => $label,
+				'url'   => self::toolkit_url( $module ),
+			];
+		}
+		return $links;
 	}
 
 	/**

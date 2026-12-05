@@ -20,8 +20,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class BACA_AI_Settings {
 
-	const MODULES = [ 'chatbot', 'playground', 'images', 'workspace', 'copilot' ];
-
 	/**
 	 * Default settings.
 	 *
@@ -29,22 +27,13 @@ class BACA_AI_Settings {
 	 */
 	public static function defaults() {
 		return [
-			'modules'                => [
-				'chatbot'    => true,
-				'playground' => true,
-				'images'     => true,
-				'workspace'  => true,
-				'copilot'    => true,
-			],
 			'default_provider'       => '',
 			'default_text_model'     => '',
 			'default_image_model'    => '',
-			'default_vision_model'   => '',
 			'default_system_prompt'  => '',
 			'temperature'            => 0.7,
 			'max_tokens'             => 2048,
 			'max_tokens_limit'       => 8192,
-			'language'               => 'en',
 			'timeout'                => 90,
 			'max_images'             => 4,
 			'max_upload_mb'          => 8,
@@ -93,14 +82,13 @@ class BACA_AI_Settings {
 	}
 
 	/**
-	 * Is a module enabled?
+	 * Is a module enabled? Every module is always on; the filter lets code turn one off.
 	 *
 	 * @param string $module Module id.
 	 * @return bool
 	 */
 	public static function module_enabled( $module ) {
-		$settings = self::get();
-		$enabled  = ! isset( $settings['modules'][ $module ] ) || (bool) $settings['modules'][ $module ];
+		$enabled = true;
 		/**
 		 * Filter whether an AI Toolkit module is enabled.
 		 *
@@ -153,15 +141,7 @@ class BACA_AI_Settings {
 		$defaults = self::defaults();
 		$out      = $current;
 
-		if ( isset( $input['modules'] ) && is_array( $input['modules'] ) ) {
-			foreach ( self::MODULES as $module ) {
-				if ( array_key_exists( $module, $input['modules'] ) ) {
-					$out['modules'][ $module ] = (bool) $input['modules'][ $module ];
-				}
-			}
-		}
-
-		foreach ( [ 'default_provider', 'default_text_model', 'default_image_model', 'default_vision_model', 'language' ] as $key ) {
+		foreach ( [ 'default_provider', 'default_text_model', 'default_image_model' ] as $key ) {
 			if ( isset( $input[ $key ] ) ) {
 				$out[ $key ] = sanitize_text_field( (string) $input[ $key ] );
 			}
