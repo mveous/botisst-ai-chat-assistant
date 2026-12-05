@@ -501,8 +501,9 @@ class BACA_AI_Store {
 		if ( ! empty( $q['favorite'] ) ) {
 			$where[] = 'c.is_favorite = 1';
 		}
-		if ( ! empty( $q['search'] ) ) {
-			$like    = '%' . $wpdb->esc_like( sanitize_text_field( $q['search'] ) ) . '%';
+		$search = isset( $q['search'] ) && is_string( $q['search'] ) ? sanitize_text_field( $q['search'] ) : '';
+		if ( '' !== $search ) {
+			$like    = '%' . $wpdb->esc_like( $search ) . '%';
 			$where[] = "( c.title LIKE %s OR EXISTS ( SELECT 1 FROM `{$m}` mm WHERE mm.conversation_id = c.id AND mm.content LIKE %s ) )";
 			$args[]  = $like;
 			$args[]  = $like;

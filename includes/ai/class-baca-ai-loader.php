@@ -195,10 +195,10 @@ class BACA_AI_Loader {
 		?>
 		<div class="baca-toolkit-screen">
 			<header class="baca-toolkit-header">
-				<div class="baca-toolkit-brand">
+				<a class="baca-toolkit-brand" href="<?php echo esc_url( admin_url( 'admin.php?page=baca' ) ); ?>" aria-label="<?php esc_attr_e( 'Botisst dashboard', 'botisst-ai-chat-assistant' ); ?>">
 					<span class="dashicons dashicons-format-chat" aria-hidden="true"></span>
-					<?php esc_html_e( 'AI Toolkit', 'botisst-ai-chat-assistant' ); ?>
-				</div>
+					<?php esc_html_e( 'Botisst', 'botisst-ai-chat-assistant' ); ?>
+				</a>
 				<nav class="baca-toolkit-tabs" aria-label="<?php esc_attr_e( 'AI Toolkit tools', 'botisst-ai-chat-assistant' ); ?>">
 					<?php foreach ( self::$toolkit_tabs as $module => $label ) : ?>
 						<a href="<?php echo esc_url( self::toolkit_url( $module ) ); ?>"<?php if ( $cfg['module'] === $module ) : ?> aria-current="page"<?php endif; ?>>
@@ -283,9 +283,17 @@ class BACA_AI_Loader {
 	 *
 	 * @param string $handle Module asset handle.
 	 */
-	private static function enqueue_theme( $handle ) {
+	public static function enqueue_theme( $handle ) {
 		$path = 'admin/baca-ai-theme.css';
-		wp_enqueue_style( 'baca-ai-theme', BACA_URL . $path, [ $handle ], (string) filemtime( BACA_PATH . $path ) );
+		// The setup wizard can load on a toolkit screen alongside the module.
+		$style = wp_styles()->registered['baca-ai-theme'] ?? null;
+		if ( $style ) {
+			$style->deps = array_unique( array_merge( $style->deps, [ $handle ] ) );
+		} else {
+			$deps = wp_style_is( $handle, 'registered' ) ? [ $handle ] : [];
+			wp_register_style( 'baca-ai-theme', BACA_URL . $path, $deps, (string) filemtime( BACA_PATH . $path ) );
+		}
+		wp_enqueue_style( 'baca-ai-theme' );
 	}
 
 	/**

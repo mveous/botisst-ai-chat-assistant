@@ -194,6 +194,7 @@ if (!class_exists('BACA_Chat_Assistant')):
 			if (file_exists(BACA_PATH . 'build/admin/baca-dashboard.css')) {
 				wp_enqueue_style('baca-dashboard-style', BACA_URL . 'build/admin/baca-dashboard.css', [], BACA_VERSION);
 			}
+			BACA_AI_Loader::enqueue_theme('baca-dashboard-style');
 
 			$asset_file = file_exists(BACA_PATH . 'build/admin/baca-dashboard.asset.php') ? require BACA_PATH . 'build/admin/baca-dashboard.asset.php' : ['dependencies' => ['wp-element', 'wp-components', 'wp-i18n', 'wp-api-fetch'], 'version' => BACA_VERSION];
 

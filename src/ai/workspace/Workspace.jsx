@@ -311,6 +311,7 @@ function WorkspaceApp( { boot } ) {
 	);
 
 	const items = convs.items || [];
+	const searching = search.trim() !== '';
 	const pinned = items.filter( ( c ) => c.pinned );
 	const inFolder = ( fid ) => items.filter( ( c ) => c.folder_id === fid && ! c.pinned );
 	const recent = items.filter( ( c ) => ! c.pinned && ! c.folder_id );
@@ -354,8 +355,8 @@ function WorkspaceApp( { boot } ) {
 							{ folders.map( ( f ) => (
 								<li key={ f.id }>
 									<div style={ { display: 'flex', alignItems: 'center' } }>
-										<button type="button" className="baca-list__item" aria-expanded={ !! openFolders[ f.id ] } onClick={ () => setOpenFolders( { ...openFolders, [ f.id ]: ! openFolders[ f.id ] } ) }>
-											<span className={ `dashicons dashicons-${ openFolders[ f.id ] ? 'portfolio' : 'category' }` } style={ { fontSize: 15, width: 15, height: 15 } } aria-hidden="true" />
+										<button type="button" className="baca-list__item" aria-expanded={ searching || !! openFolders[ f.id ] } disabled={ searching } onClick={ () => setOpenFolders( { ...openFolders, [ f.id ]: ! openFolders[ f.id ] } ) }>
+											<span className={ `dashicons dashicons-${ searching || openFolders[ f.id ] ? 'portfolio' : 'category' }` } style={ { fontSize: 15, width: 15, height: 15 } } aria-hidden="true" />
 											<span className="baca-list__label">{ f.name }</span>
 											<span className="baca-badge baca-badge--muted">{ inFolder( f.id ).length }</span>
 										</button>
@@ -364,7 +365,7 @@ function WorkspaceApp( { boot } ) {
 											{ label: __( 'Delete folder', 'botisst-ai-chat-assistant' ), danger: true, onClick: () => setConfirm( { folder: f } ) },
 										] } />
 									</div>
-									{ openFolders[ f.id ] && <ul className="baca-list" style={ { paddingLeft: 14 } }>{ inFolder( f.id ).map( convRow ) }</ul> }
+									{ ( searching || openFolders[ f.id ] ) && <ul className="baca-list" style={ { paddingLeft: 14 } }>{ inFolder( f.id ).map( convRow ) }</ul> }
 								</li>
 							) ) }
 						</ul>
@@ -380,7 +381,7 @@ function WorkspaceApp( { boot } ) {
 							<IconButton icon="archive" label={ archived ? __( 'Show active chats', 'botisst-ai-chat-assistant' ) : __( 'Show archived chats', 'botisst-ai-chat-assistant' ) } active={ archived } onClick={ () => setArchived( ! archived ) } />
 						</h4>
 						{ convs.loading && <Skeleton lines={ 4 } /> }
-						{ ! convs.loading && ! recent.length && ! pinned.length && <p className="baca-field__help" style={ { margin: '0 0.5rem' } }>{ search ? __( 'No conversations match your search.', 'botisst-ai-chat-assistant' ) : __( 'No conversations yet. Start a new chat!', 'botisst-ai-chat-assistant' ) }</p> }
+						{ ! convs.loading && ! items.length && <p className="baca-field__help" role="status" style={ { margin: '0 0.5rem' } }>{ searching ? __( 'No conversations match your search.', 'botisst-ai-chat-assistant' ) : __( 'No conversations yet. Start a new chat!', 'botisst-ai-chat-assistant' ) }</p> }
 						<ul className="baca-list">{ recent.map( convRow ) }</ul>
 					</div>
 				</nav>
