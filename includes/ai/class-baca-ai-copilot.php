@@ -86,27 +86,6 @@ class BACA_AI_Copilot {
 	}
 
 	/**
-	 * Detected SEO plugin (for guidance only; metadata is never overwritten).
-	 *
-	 * @return string
-	 */
-	public static function seo_plugin() {
-		if ( defined( 'WPSEO_VERSION' ) ) {
-			return 'Yoast SEO';
-		}
-		if ( defined( 'RANK_MATH_VERSION' ) ) {
-			return 'Rank Math';
-		}
-		if ( defined( 'SEOPRESS_VERSION' ) ) {
-			return 'SEOPress';
-		}
-		if ( defined( 'AIOSEO_VERSION' ) ) {
-			return 'All in One SEO';
-		}
-		return '';
-	}
-
-	/**
 	 * Run an action.
 	 *
 	 * @param array $in Request.
@@ -229,7 +208,7 @@ class BACA_AI_Copilot {
 		$args = BACA_AI_Service::normalize_args(
 			[
 				'provider' => $in['provider'] ?? '',
-				'model'    => $in['model'] ?? BACA_AI_Settings::value( 'default_text_model', '' ),
+				'model'    => $in['model'] ?? '',
 				'system'   => $system,
 				'messages' => [ [ 'role' => 'user', 'content' => $user ] ],
 				'params'   => [

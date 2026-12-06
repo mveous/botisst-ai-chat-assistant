@@ -163,7 +163,6 @@ class BACA_AI_Images {
 	 */
 	public static function generate( array $raw ) {
 		BACA_AI_Service::check_rate_limit();
-		$settings = BACA_AI_Settings::get();
 		$provider = sanitize_key( $raw['provider'] ?? '' );
 		$model    = sanitize_text_field( $raw['model'] ?? '' );
 		BACA_AI_Service::adapter( $provider );
@@ -194,7 +193,7 @@ class BACA_AI_Images {
 			$full_prompt .= '. Avoid: ' . $negative . '.';
 		}
 
-		$n = max( 1, min( (int) $settings['max_images'], (int) $caps['max_n'], (int) ( $raw['n'] ?? 1 ) ) );
+		$n = max( 1, min( BACA_AI_Settings::IMAGE_LIMIT, (int) $caps['max_n'], (int) ( $raw['n'] ?? 1 ) ) );
 
 		$ratio = in_array( $raw['aspect_ratio'] ?? '', $caps['aspect_ratios'], true ) ? $raw['aspect_ratio'] : $caps['aspect_ratios'][0];
 		$qual  = in_array( $raw['quality'] ?? '', $caps['qualities'], true ) ? $raw['quality'] : ( $caps['qualities'][0] ?? '' );
@@ -220,7 +219,7 @@ class BACA_AI_Images {
 
 		$key = BACA_AI_Service::api_key( $provider );
 		// phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- Image generation can exceed the default PHP limit.
-		@set_time_limit( max( 120, (int) $settings['timeout'] * 2 ) );
+		@set_time_limit( max( 120, BACA_AI_Settings::REQUEST_TIMEOUT * 2 ) );
 		$start = microtime( true );
 		$args  = [
 			'provider' => $provider,
@@ -239,7 +238,7 @@ class BACA_AI_Images {
 				'seed'   => $seed,
 				'refs'   => $refs,
 				'mask'   => $mask,
-				'timeout' => (int) $settings['timeout'],
+				'timeout' => BACA_AI_Settings::REQUEST_TIMEOUT,
 			] );
 		} catch ( BACA_AI_Exception $e ) {
 			BACA_AI_Service::log_usage( $args, null, (int) round( ( microtime( true ) - $start ) * 1000 ), 'error', 'image' );
@@ -543,7 +542,7 @@ class BACA_AI_Images {
 	 * @throws BACA_AI_Exception On invalid image.
 	 */
 	private static function decode_images( array $items ) {
-		$max = (int) BACA_AI_Settings::value( 'max_upload_mb', 8 ) * MB_IN_BYTES;
+		$max = BACA_AI_Settings::UPLOAD_LIMIT_MB * MB_IN_BYTES;
 		$out = [];
 		foreach ( array_slice( $items, 0, 4 ) as $item ) {
 			$item = preg_replace( '#^data:[^;]+;base64,#', '', (string) $item );

@@ -209,24 +209,19 @@ class BACA_AI_REST {
 	 * @return WP_REST_Response
 	 */
 	public static function bootstrap() {
-		$s = BACA_AI_Settings::get();
 		return new WP_REST_Response(
 			[
 				'providers' => BACA_AI_Service::providers(),
 				'models'    => BACA_AI_Service::all_models(),
 				'model_errors' => array_filter( array_combine( array_column( BACA_AI_Service::providers(), 'id' ), array_map( [ 'BACA_AI_Service', 'models_error' ], array_column( BACA_AI_Service::providers(), 'id' ) ) ) ),
 				'defaults'  => [
-					'provider'      => $s['default_provider'],
-					'text_model'    => $s['default_text_model'],
-					'image_model'   => $s['default_image_model'],
-					'system'        => $s['default_system_prompt'],
-					'temperature'   => $s['temperature'],
-					'max_tokens'    => $s['max_tokens'],
+					'temperature'   => BACA_AI_Settings::TEMPERATURE,
+					'max_tokens'    => BACA_AI_Settings::OUTPUT_TOKENS,
 				],
 				'limits'    => [
-					'max_tokens'  => $s['max_tokens_limit'],
-					'max_images'  => $s['max_images'],
-					'max_upload'  => $s['max_upload_mb'],
+					'max_tokens'  => BACA_AI_Settings::OUTPUT_TOKEN_LIMIT,
+					'max_images'  => BACA_AI_Settings::IMAGE_LIMIT,
+					'max_upload'  => BACA_AI_Settings::UPLOAD_LIMIT_MB,
 				],
 				'can'       => [
 					'playground' => BACA_AI_Settings::user_can( 'playground' ),
@@ -257,7 +252,9 @@ class BACA_AI_REST {
 	 * @return WP_REST_Response
 	 */
 	public static function save_settings( WP_REST_Request $r ) {
-		return new WP_REST_Response( [ 'success' => true, 'settings' => BACA_AI_Settings::save( self::body( $r ) ) ], 200 );
+		$editable = array_fill_keys( [ 'retention_days', 'debug_logging', 'delete_on_uninstall' ], true );
+		$input    = array_intersect_key( self::body( $r ), $editable );
+		return new WP_REST_Response( [ 'success' => true, 'settings' => BACA_AI_Settings::save( $input ) ], 200 );
 	}
 
 	/**
@@ -647,7 +644,7 @@ class BACA_AI_REST {
 			$args = BACA_AI_Service::normalize_args(
 				[
 					'provider' => $b['provider'] ?? '',
-					'model'    => $b['model'] ?? BACA_AI_Settings::value( 'default_text_model', '' ),
+					'model'    => $b['model'] ?? '',
 					'system'   => 'You improve prompts for AI image generators. Rewrite the user\'s idea as one vivid, specific prompt (subject, setting, lighting, composition, mood) in under 80 words. Reply with ONLY the improved prompt, no quotes.',
 					'messages' => [ [ 'role' => 'user', 'content' => mb_substr( (string) ( $b['prompt'] ?? '' ), 0, 2000 ) ] ],
 					'params'   => [ 'max_tokens' => 250, 'temperature' => 0.8 ],
@@ -702,7 +699,7 @@ class BACA_AI_REST {
 		}
 		$b = self::body( $r );
 		try {
-			$meta = BACA_AI_Images::describe( $row['prompt'], sanitize_key( $b['provider'] ?? '' ), sanitize_text_field( $b['model'] ?? BACA_AI_Settings::value( 'default_text_model', '' ) ) );
+			$meta = BACA_AI_Images::describe( $row['prompt'], sanitize_key( $b['provider'] ?? '' ), sanitize_text_field( $b['model'] ?? '' ) );
 			return new WP_REST_Response( [ 'success' => true, 'meta' => $meta ], 200 );
 		} catch ( BACA_AI_Exception $e ) {
 			return self::fail( $e );
@@ -843,7 +840,7 @@ class BACA_AI_REST {
 			$args = BACA_AI_Service::normalize_args(
 				[
 					'provider' => $b['provider'] ?? '',
-					'model'    => $b['model'] ?? BACA_AI_Settings::value( 'default_text_model', '' ),
+					'model'    => $b['model'] ?? '',
 					'system'   => 'Write a short title (max 6 words, no quotes, no trailing punctuation) for this conversation. Reply with ONLY the title.',
 					'messages' => [ [ 'role' => 'user', 'content' => mb_substr( $c['messages'][0]['content'], 0, 600 ) . "\n\n" . mb_substr( $c['messages'][1]['content'], 0, 600 ) ] ],
 					'params'   => [ 'max_tokens' => 40, 'temperature' => 0.3 ],
@@ -996,7 +993,7 @@ class BACA_AI_REST {
 		if ( 'attachment' === $p->post_type ) {
 			$file = get_attached_file( $p->ID );
 			$mime = get_post_mime_type( $p );
-			if ( $file && is_file( $file ) && in_array( $mime, [ 'image/png', 'image/jpeg', 'image/webp', 'image/gif' ], true ) && filesize( $file ) <= BACA_AI_Settings::value( 'max_upload_mb', 8 ) * MB_IN_BYTES ) {
+			if ( $file && is_file( $file ) && in_array( $mime, [ 'image/png', 'image/jpeg', 'image/webp', 'image/gif' ], true ) && filesize( $file ) <= BACA_AI_Settings::UPLOAD_LIMIT_MB * MB_IN_BYTES ) {
 				return new WP_REST_Response(
 					[
 						'id'    => $p->ID,
@@ -1034,13 +1031,10 @@ class BACA_AI_REST {
 	 * @return WP_REST_Response
 	 */
 	public static function copilot_config() {
-		$s = BACA_AI_Settings::get();
 		return new WP_REST_Response(
 			[
 				'actions'    => BACA_AI_Copilot::catalogue(),
 				'tones'      => BACA_AI_Copilot::TONES,
-				'seo_plugin' => $s['copilot']['seo_plugin_detection'] ? BACA_AI_Copilot::seo_plugin() : '',
-				'copilot'    => $s['copilot'],
 				'can_upload' => current_user_can( 'upload_files' ),
 			],
 			200

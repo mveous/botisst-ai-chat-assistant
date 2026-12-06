@@ -981,15 +981,6 @@ body.baca-ai-admin #wpfooter {
 	min-width: 0;
 	min-height: 0;
 }
-.baca-pg__system {
-	padding: 0.6rem 1rem;
-	border-bottom: 1px solid var(--baca-border-soft);
-	background: #fff;
-}
-.baca-pg__system .baca-input {
-	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-	font-size: 12.5px;
-}
 .baca-source {
 	border: 1px solid var(--baca-border);
 	border-radius: 8px;

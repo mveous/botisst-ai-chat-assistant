@@ -15,8 +15,7 @@ export default function CopilotImages( { boot, cfg, getContext, textSel } ) {
 		[ boot ]
 	);
 	const [ key, setKey ] = useState( () => {
-		const d = boot.defaults.image_model;
-		const m = imageModels.find( ( x ) => x.id === d ) || imageModels[ 0 ];
+		const m = imageModels[ 0 ];
 		return m ? `${ m.provider }|${ m.id }` : '';
 	} );
 	const [ prompt, setPrompt ] = useState( '' );

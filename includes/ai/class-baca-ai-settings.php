@@ -19,6 +19,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Class BACA_AI_Settings
  */
 class BACA_AI_Settings {
+	public const TEMPERATURE = 0.7;
+	public const OUTPUT_TOKENS = 2048;
+	public const OUTPUT_TOKEN_LIMIT = 8192;
+	public const REQUEST_TIMEOUT = 90;
+	public const IMAGE_LIMIT = 4;
+	public const UPLOAD_LIMIT_MB = 8;
+	public const REQUESTS_PER_MINUTE = 30;
 
 	/**
 	 * Default settings.
@@ -27,32 +34,9 @@ class BACA_AI_Settings {
 	 */
 	public static function defaults() {
 		return [
-			'default_provider'       => '',
-			'default_text_model'     => '',
-			'default_image_model'    => '',
-			'default_system_prompt'  => '',
-			'temperature'            => 0.7,
-			'max_tokens'             => 2048,
-			'max_tokens_limit'       => 8192,
-			'timeout'                => 90,
-			'max_images'             => 4,
-			'max_upload_mb'          => 8,
-			'rate_limit_per_minute'  => 30,
 			'retention_days'         => 0,
 			'delete_on_uninstall'    => false,
 			'debug_logging'          => false,
-			'capabilities'           => [
-				'playground' => 'manage_options',
-				'images'     => 'upload_files',
-				'workspace'  => 'edit_posts',
-				'copilot'    => 'edit_posts',
-			],
-			'copilot'                => [
-				'default_tone'          => 'professional',
-				'default_language'      => '',
-				'send_full_post'        => false,
-				'seo_plugin_detection'  => true,
-			],
 		];
 	}
 
@@ -65,7 +49,7 @@ class BACA_AI_Settings {
 		$all      = get_option( 'baca_chat_assistant_settings', [] );
 		$saved    = isset( $all['ai'] ) && is_array( $all['ai'] ) ? $all['ai'] : [];
 		$defaults = self::defaults();
-		$merged   = array_replace_recursive( $defaults, $saved );
+		$merged   = array_replace( $defaults, array_intersect_key( $saved, $defaults ) );
 		return $merged;
 	}
 
@@ -105,12 +89,13 @@ class BACA_AI_Settings {
 	 * @return string
 	 */
 	public static function capability( $module ) {
-		$settings = self::get();
-		$cap      = isset( $settings['capabilities'][ $module ] ) ? $settings['capabilities'][ $module ] : 'manage_options';
-		$allowed  = [ 'manage_options', 'edit_others_posts', 'edit_posts', 'upload_files' ];
-		if ( ! in_array( $cap, $allowed, true ) ) {
-			$cap = 'manage_options';
-		}
+		$capabilities = [
+			'images'    => 'upload_files',
+			'workspace' => 'edit_posts',
+			'copilot'   => 'edit_posts',
+		];
+		$cap = $capabilities[ $module ] ?? 'manage_options';
+
 		/**
 		 * Filter the capability required to use an AI Toolkit module.
 		 *
@@ -137,65 +122,18 @@ class BACA_AI_Settings {
 	 * @return array Saved settings.
 	 */
 	public static function save( $input ) {
-		$current  = self::get();
-		$defaults = self::defaults();
-		$out      = $current;
+		$out = self::get();
+		if ( isset( $input['retention_days'] ) ) {
+			$out['retention_days'] = max( 0, min( 3650, (int) $input['retention_days'] ) );
+		}
 
-		foreach ( [ 'default_provider', 'default_text_model', 'default_image_model' ] as $key ) {
-			if ( isset( $input[ $key ] ) ) {
-				$out[ $key ] = sanitize_text_field( (string) $input[ $key ] );
-			}
-		}
-		if ( isset( $input['default_system_prompt'] ) ) {
-			$out['default_system_prompt'] = sanitize_textarea_field( (string) $input['default_system_prompt'] );
-		}
-		if ( isset( $input['temperature'] ) ) {
-			$out['temperature'] = max( 0, min( 2, (float) $input['temperature'] ) );
-		}
-		$ints = [
-			'max_tokens'            => [ 16, 200000 ],
-			'max_tokens_limit'      => [ 16, 200000 ],
-			'timeout'               => [ 10, 600 ],
-			'max_images'            => [ 1, 10 ],
-			'max_upload_mb'         => [ 1, 64 ],
-			'rate_limit_per_minute' => [ 0, 1000 ],
-			'retention_days'        => [ 0, 3650 ],
-		];
-		foreach ( $ints as $key => $range ) {
-			if ( isset( $input[ $key ] ) ) {
-				$out[ $key ] = max( $range[0], min( $range[1], (int) $input[ $key ] ) );
-			}
-		}
 		foreach ( [ 'delete_on_uninstall', 'debug_logging' ] as $key ) {
 			if ( isset( $input[ $key ] ) ) {
 				$out[ $key ] = (bool) $input[ $key ];
 			}
 		}
-		if ( isset( $input['capabilities'] ) && is_array( $input['capabilities'] ) ) {
-			$allowed = [ 'manage_options', 'edit_others_posts', 'edit_posts', 'upload_files' ];
-			foreach ( array_keys( $defaults['capabilities'] ) as $module ) {
-				if ( isset( $input['capabilities'][ $module ] ) && in_array( $input['capabilities'][ $module ], $allowed, true ) ) {
-					$out['capabilities'][ $module ] = $input['capabilities'][ $module ];
-				}
-			}
-		}
-		if ( isset( $input['copilot'] ) && is_array( $input['copilot'] ) ) {
-			$c = $input['copilot'];
-			if ( isset( $c['default_tone'] ) ) {
-				$out['copilot']['default_tone'] = sanitize_text_field( (string) $c['default_tone'] );
-			}
-			if ( isset( $c['default_language'] ) ) {
-				$out['copilot']['default_language'] = sanitize_text_field( (string) $c['default_language'] );
-			}
-			foreach ( [ 'send_full_post', 'seo_plugin_detection' ] as $flag ) {
-				if ( isset( $c[ $flag ] ) ) {
-					$out['copilot'][ $flag ] = (bool) $c[ $flag ];
-				}
-			}
-		}
-
 		$all       = get_option( 'baca_chat_assistant_settings', [] );
-		$all['ai'] = $out;
+		$all['ai'] = array_replace( is_array( $all['ai'] ?? null ) ? $all['ai'] : [], $out );
 		update_option( 'baca_chat_assistant_settings', $all, false );
 
 		return $out;

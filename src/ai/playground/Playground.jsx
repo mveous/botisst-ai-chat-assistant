@@ -9,7 +9,7 @@ import {
 	Select,
 	TextArea,
 	TextInput,
-	Range,
+	NumberField,
 	Toggle,
 	Notice,
 	Skeleton,
@@ -75,10 +75,9 @@ function PlaygroundApp( { boot } ) {
 	const [ cfg, setCfg ] = useState( {
 		provider: init.provider,
 		model: init.model,
-		system: boot.defaults.system || '',
+		system: '',
 		temperature: boot.defaults.temperature,
 		max_tokens: boot.defaults.max_tokens,
-		top_p: '',
 		frequency_penalty: '',
 		presence_penalty: '',
 		reasoning_effort: '',
@@ -86,7 +85,7 @@ function PlaygroundApp( { boot } ) {
 	} );
 	const [ kb, setKb ] = useState( DEFAULT_KB );
 	const [ leftOpen, setLeftOpen ] = useState( true );
-	const [ rightOpen, setRightOpen ] = useState( true );
+	const [ rightOpen, setRightOpen ] = useState( false );
 	const [ last, setLast ] = useState( null ); // Last completed response metadata.
 	const [ modal, setModal ] = useState( null ); // prompts | retrieval | compare
 	const [ confirmReset, setConfirmReset ] = useState( false );
@@ -106,7 +105,6 @@ function PlaygroundApp( { boot } ) {
 			params: {
 				temperature: cfg.temperature,
 				max_tokens: cfg.max_tokens,
-				top_p: cfg.top_p,
 				frequency_penalty: cfg.frequency_penalty,
 				presence_penalty: cfg.presence_penalty,
 				reasoning_effort: cfg.reasoning_effort,
@@ -152,10 +150,9 @@ function PlaygroundApp( { boot } ) {
 		setCfg( {
 			provider: d.provider,
 			model: d.model,
-			system: boot.defaults.system || '',
+			system: '',
 			temperature: boot.defaults.temperature,
 			max_tokens: boot.defaults.max_tokens,
-			top_p: '',
 			frequency_penalty: '',
 			presence_penalty: '',
 			reasoning_effort: '',
@@ -210,11 +207,10 @@ function PlaygroundApp( { boot } ) {
 					</details>
 					<details className="baca-section" open>
 						<summary>{ __( 'Parameters', 'botisst-ai-chat-assistant' ) }</summary>
-						{ params.temperature && <Range label={ __( 'Temperature', 'botisst-ai-chat-assistant' ) } min={ 0 } max={ 2 } step={ 0.05 } value={ cfg.temperature } onChange={ set( 'temperature' ) } /> }
-						<Range label={ __( 'Max output tokens', 'botisst-ai-chat-assistant' ) } min={ 16 } max={ boot.limits.max_tokens } step={ 16 } value={ cfg.max_tokens } onChange={ set( 'max_tokens' ) } />
-						{ params.top_p && <Range label={ __( 'Top P', 'botisst-ai-chat-assistant' ) } min={ 0 } max={ 1 } step={ 0.05 } value={ cfg.top_p === '' ? 1 : cfg.top_p } onChange={ set( 'top_p' ) } /> }
-						{ params.frequency_penalty && <Range label={ __( 'Frequency penalty', 'botisst-ai-chat-assistant' ) } min={ -2 } max={ 2 } step={ 0.1 } value={ cfg.frequency_penalty === '' ? 0 : cfg.frequency_penalty } onChange={ set( 'frequency_penalty' ) } /> }
-						{ params.presence_penalty && <Range label={ __( 'Presence penalty', 'botisst-ai-chat-assistant' ) } min={ -2 } max={ 2 } step={ 0.1 } value={ cfg.presence_penalty === '' ? 0 : cfg.presence_penalty } onChange={ set( 'presence_penalty' ) } /> }
+						{ params.temperature && <NumberField label={ __( 'Temperature', 'botisst-ai-chat-assistant' ) } min={ 0 } max={ 2 } step={ 0.05 } value={ cfg.temperature } onChange={ set( 'temperature' ) } /> }
+						<NumberField label={ __( 'Max output tokens', 'botisst-ai-chat-assistant' ) } min={ 16 } max={ boot.limits.max_tokens } step={ 1 } value={ cfg.max_tokens } onChange={ set( 'max_tokens' ) } />
+						{ params.frequency_penalty && <NumberField label={ __( 'Frequency penalty', 'botisst-ai-chat-assistant' ) } min={ -2 } max={ 2 } step={ 0.1 } value={ cfg.frequency_penalty === '' ? 0 : cfg.frequency_penalty } onChange={ set( 'frequency_penalty' ) } /> }
+						{ params.presence_penalty && <NumberField label={ __( 'Presence penalty', 'botisst-ai-chat-assistant' ) } min={ -2 } max={ 2 } step={ 0.1 } value={ cfg.presence_penalty === '' ? 0 : cfg.presence_penalty } onChange={ set( 'presence_penalty' ) } /> }
 						{ params.reasoning_effort && (
 							<Select
 								label={ __( 'Reasoning effort', 'botisst-ai-chat-assistant' ) }
@@ -254,8 +250,8 @@ function PlaygroundApp( { boot } ) {
 										) ) }
 									</Field2>
 								) }
-								<Range label={ __( 'Max sources', 'botisst-ai-chat-assistant' ) } min={ 1 } max={ 20 } step={ 1 } value={ kb.limit } onChange={ ( v ) => setKb( { ...kb, limit: v } ) } />
-								<Range label={ __( 'Similarity threshold', 'botisst-ai-chat-assistant' ) } min={ 0 } max={ 1 } step={ 0.05 } value={ kb.threshold } onChange={ ( v ) => setKb( { ...kb, threshold: v } ) } help={ __( 'Applies to indexed (vector) sources only.', 'botisst-ai-chat-assistant' ) } />
+								<NumberField label={ __( 'Max sources', 'botisst-ai-chat-assistant' ) } min={ 1 } max={ 20 } step={ 1 } value={ kb.limit } onChange={ ( v ) => setKb( { ...kb, limit: v } ) } />
+								<NumberField label={ __( 'Similarity threshold', 'botisst-ai-chat-assistant' ) } min={ 0 } max={ 1 } step={ 0.05 } value={ kb.threshold } onChange={ ( v ) => setKb( { ...kb, threshold: v } ) } help={ __( 'Applies to indexed (vector) sources only.', 'botisst-ai-chat-assistant' ) } />
 								<Button size="sm" icon="search" onClick={ () => setModal( 'retrieval' ) }>
 									{ __( 'Test retrieval', 'botisst-ai-chat-assistant' ) }
 								</Button>
@@ -285,9 +281,6 @@ function PlaygroundApp( { boot } ) {
 				</aside>
 
 				<section className="baca-pg__center">
-					<div className="baca-pg__system">
-						<TextArea label={ __( 'System instructions', 'botisst-ai-chat-assistant' ) } rows={ 2 } value={ cfg.system } onChange={ set( 'system' ) } placeholder={ __( 'You are a helpful assistant…', 'botisst-ai-chat-assistant' ) } />
-					</div>
 					{ noModel && (
 						<div style={ { padding: '1rem' } }>
 							<Notice type="warning">
@@ -299,7 +292,7 @@ function PlaygroundApp( { boot } ) {
 						chat={ chat }
 						empty={
 							<EmptyState icon="format-chat" title={ __( 'Start a test conversation', 'botisst-ai-chat-assistant' ) }>
-								{ __( 'Set your model and instructions on the left, then send a message. Use “Compare with / without knowledge” to see how retrieval changes answers.', 'botisst-ai-chat-assistant' ) }
+								{ __( 'Set your model and parameters on the left, then send a message. Use “Compare with / without knowledge” to see how retrieval changes answers.', 'botisst-ai-chat-assistant' ) }
 							</EmptyState>
 						}
 					/>

@@ -295,8 +295,7 @@ class BACA_AI_Service {
 	 * @throws BACA_AI_Exception On invalid input.
 	 */
 	public static function normalize_args( array $raw ) {
-		$settings = BACA_AI_Settings::get();
-		$provider = isset( $raw['provider'] ) ? sanitize_key( $raw['provider'] ) : $settings['default_provider'];
+		$provider = sanitize_key( $raw['provider'] ?? '' );
 		if ( '' === $provider ) {
 			foreach ( self::providers() as $p ) {
 				if ( $p['configured'] ) {
@@ -309,7 +308,7 @@ class BACA_AI_Service {
 			throw new BACA_AI_Exception( 'missing_api_key', __( 'No AI provider is configured. Add an API key under Botisst → API Keys.', 'botisst-ai-chat-assistant' ), 400 );
 		}
 		$adapter = self::adapter( $provider );
-		$model   = isset( $raw['model'] ) ? sanitize_text_field( $raw['model'] ) : (string) $settings['default_text_model'];
+		$model   = sanitize_text_field( $raw['model'] ?? '' );
 		if ( '' === $model ) {
 			throw new BACA_AI_Exception( 'missing_model', __( 'Select a model.', 'botisst-ai-chat-assistant' ), 400 );
 		}
@@ -337,8 +336,7 @@ class BACA_AI_Service {
 		$supports = $adapter->text_params( $model );
 		$in       = isset( $raw['params'] ) && is_array( $raw['params'] ) ? $raw['params'] : [];
 		$params   = [];
-		$limit    = (int) $settings['max_tokens_limit'];
-		$params['max_tokens'] = max( 16, min( $limit, isset( $in['max_tokens'] ) ? (int) $in['max_tokens'] : (int) $settings['max_tokens'] ) );
+		$params['max_tokens'] = max( 16, min( BACA_AI_Settings::OUTPUT_TOKEN_LIMIT, (int) ( $in['max_tokens'] ?? BACA_AI_Settings::OUTPUT_TOKENS ) ) );
 		if ( $supports['temperature'] && isset( $in['temperature'] ) && '' !== $in['temperature'] ) {
 			$params['temperature'] = max( 0, min( 2, (float) $in['temperature'] ) );
 		}
@@ -354,7 +352,7 @@ class BACA_AI_Service {
 			$params['reasoning_effort'] = $in['reasoning_effort'];
 		}
 
-		$system = isset( $raw['system'] ) ? (string) $raw['system'] : (string) $settings['default_system_prompt'];
+		$system = (string) ( $raw['system'] ?? '' );
 
 		return [
 			'provider' => $provider,
@@ -362,7 +360,7 @@ class BACA_AI_Service {
 			'system'   => $system,
 			'messages' => $messages,
 			'params'   => $params,
-			'timeout'  => (int) $settings['timeout'],
+			'timeout'  => BACA_AI_Settings::REQUEST_TIMEOUT,
 			'module'   => isset( $raw['module'] ) ? sanitize_key( $raw['module'] ) : '',
 			'dropped'  => self::dropped_params( $in, $params ),
 		];
@@ -393,7 +391,7 @@ class BACA_AI_Service {
 	 * @throws BACA_AI_Exception On invalid attachments.
 	 */
 	public static function sanitize_attachments( array $items ) {
-		$max_bytes = (int) BACA_AI_Settings::value( 'max_upload_mb', 8 ) * MB_IN_BYTES;
+		$max_bytes = BACA_AI_Settings::UPLOAD_LIMIT_MB * MB_IN_BYTES;
 		$images    = [ 'image/png', 'image/jpeg', 'image/webp', 'image/gif' ];
 		$text_ext  = [ 'txt', 'md', 'csv', 'json', 'html', 'xml', 'log', 'js', 'css', 'php', 'py', 'yml', 'yaml' ];
 		$out       = [];
@@ -723,10 +721,7 @@ class BACA_AI_Service {
 	 * @throws BACA_AI_Exception When exceeded.
 	 */
 	public static function check_rate_limit() {
-		$limit = (int) BACA_AI_Settings::value( 'rate_limit_per_minute', 30 );
-		if ( $limit <= 0 ) {
-			return;
-		}
+		$limit = BACA_AI_Settings::REQUESTS_PER_MINUTE;
 		$id    = get_current_user_id() ? 'u' . get_current_user_id() : 'ip' . md5( isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '' );
 		$key   = 'baca_ai_rl_' . $id;
 		$count = (int) get_transient( $key );

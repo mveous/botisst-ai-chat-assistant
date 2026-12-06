@@ -16,7 +16,7 @@ import * as editPostPkg from '@wordpress/edit-post';
 import { useCommand } from '@wordpress/commands';
 import { request } from '../shared/api';
 import { Markdown, markdownToPlain, copyText } from '../shared/markdown';
-import { fmtTokens, fmtMs, fmtCost } from '../shared/ui';
+import { fmtTokens, fmtMs, fmtCost, pickDefaults } from '../shared/ui';
 import { bus } from './bus';
 import { openSidebar } from './toolbar';
 import { collectContext, markdownToBlocks, insertBlocks, replaceSelectedBlock, replaceSelection } from './editor';
@@ -64,7 +64,7 @@ export default function Copilot() {
 	const [ cfg, setCfg ] = useState( null );
 	const [ loadErr, setLoadErr ] = useState( '' );
 	const [ sel, setSel ] = useState( { provider: '', model: '' } );
-	const [ tone, setTone ] = useState( '' );
+	const [ tone, setTone ] = useState( 'professional' );
 	const [ customTone, setCustomTone ] = useState( '' );
 	const [ language, setLanguage ] = useState( '' );
 	const [ prompt, setPrompt ] = useState( '' );
@@ -80,13 +80,7 @@ export default function Copilot() {
 			.then( ( [ b, c ] ) => {
 				setBoot( b );
 				setCfg( c );
-				setTone( c.copilot.default_tone || '' );
-				setLanguage( c.copilot.default_language || '' );
-				const configured = b.providers.filter( ( p ) => p.configured );
-				const has = ( p ) => ( b.models[ p ] || [] ).some( ( m ) => m.text );
-				const provider = configured.find( ( p ) => p.id === b.defaults.provider && has( p.id ) )?.id || configured.find( ( p ) => has( p.id ) )?.id || '';
-				const models = ( b.models[ provider ] || [] ).filter( ( m ) => m.text );
-				setSel( { provider, model: models.find( ( m ) => m.id === b.defaults.text_model )?.id || models[ 0 ]?.id || '' } );
+				setSel( pickDefaults( b ) );
 			} )
 			.catch( ( e ) => setLoadErr( e.message ) );
 	}, [] );
@@ -322,7 +316,6 @@ export default function Copilot() {
 								</div>
 							</PanelBody>
 							<PanelBody title={ __( 'SEO assistance', 'botisst-ai-chat-assistant' ) } initialOpen={ false }>
-								{ cfg.seo_plugin && <p className="description">{ __( 'Detected:', 'botisst-ai-chat-assistant' ) } { cfg.seo_plugin }. { __( 'Suggestions never overwrite your SEO plugin fields — copy them in yourself.', 'botisst-ai-chat-assistant' ) }</p> }
 								<div className="baca-cp-actions">
 									{ groups.seo.map( ( a ) => (
 										<Button key={ a.id } size="small" variant="secondary" disabled={ busy || ! sel.model } onClick={ () => run( a.id ) }>{ a.label }</Button>

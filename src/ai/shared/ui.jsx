@@ -97,28 +97,28 @@ export function TextArea( { label, help, value, onChange, rows = 4, ...rest } ) 
 	);
 }
 
-export function Range( { label, value, onChange, min, max, step = 0.1, help, disabled } ) {
+export function NumberField( { label, value, onChange, min, max, step = 0.1, help, placeholder } ) {
 	const id = useId();
 	return (
-		<div className={ cx( 'baca-field', disabled && 'is-disabled' ) }>
+		<div className="baca-field">
 			<div className="baca-field__row">
 				<label className="baca-field__label" htmlFor={ id }>
 					{ label }
 				</label>
 				<input
+					id={ id }
 					type="number"
 					className="baca-input baca-input--num"
-					aria-label={ label }
 					min={ min }
 					max={ max }
 					step={ step }
 					value={ value ?? '' }
-					disabled={ disabled }
+					placeholder={ placeholder }
+					aria-describedby={ help ? `${ id }-help` : undefined }
 					onChange={ ( e ) => onChange( e.target.value === '' ? '' : Number( e.target.value ) ) }
 				/>
 			</div>
-			<input id={ id } type="range" className="baca-range" min={ min } max={ max } step={ step } value={ value === '' || value === undefined ? min : value } disabled={ disabled } onChange={ ( e ) => onChange( Number( e.target.value ) ) } />
-			{ help && <p className="baca-field__help">{ help }</p> }
+			{ help && <p id={ `${ id }-help` } className="baca-field__help">{ help }</p> }
 		</div>
 	);
 }
@@ -297,16 +297,10 @@ export function useBootstrap() {
 
 /** First configured provider that has a model of the requested kind. */
 export function pickDefaults( boot, kind = 'text' ) {
-	const d = boot.defaults;
 	const configured = boot.providers.filter( ( p ) => p.configured );
-	const modelKey = kind === 'image' ? 'image_model' : 'text_model';
-	let provider = configured.find( ( p ) => p.id === d.provider )?.id || configured[ 0 ]?.id || '';
 	const list = ( p ) => ( boot.models[ p ] || [] ).filter( ( m ) => ( kind === 'image' ? m.image : m.text ) );
-	if ( provider && ! list( provider ).length ) {
-		provider = configured.find( ( p ) => list( p.id ).length )?.id || provider;
-	}
-	const models = list( provider );
-	const model = models.find( ( m ) => m.id === d[ modelKey ] )?.id || models[ 0 ]?.id || '';
+	const provider = configured.find( ( p ) => list( p.id ).length )?.id || configured[ 0 ]?.id || '';
+	const model = list( provider )[ 0 ]?.id || '';
 	return { provider, model };
 }
 

@@ -131,7 +131,7 @@ function WorkspaceApp( { boot } ) {
 			module: 'workspace',
 			provider: sel.provider,
 			model: sel.model,
-			system: assistant?.instructions || boot.defaults.system,
+			system: assistant?.instructions || '',
 			stream: true,
 			params: { temperature: boot.defaults.temperature, max_tokens: boot.defaults.max_tokens },
 			knowledge: kbOn ? { enabled: true, sources: [ 'rag', 'posts' ], limit: 5, threshold: 0, post_types: [ 'post', 'page' ] } : undefined,
