@@ -95,8 +95,16 @@
 	color: var(--baca-active-text);
 }
 
-.baca-toolkit-tabs a:focus-visible,
-.baca-toolkit-brand:focus-visible {
+/* WordPress applies a box-shadow to anchor focus, including mouse clicks. */
+:is(.baca-toolkit-tabs a, .baca-toolkit-brand, .baca-tabs a.baca-tab):focus {
+	box-shadow: none;
+}
+
+:is(.baca-toolkit-tabs a, .baca-toolkit-brand, .baca-tabs .baca-tab, .baca-kb-subtab, .baca-tabs-mini .baca-tab):focus:not(:focus-visible) {
+	outline: none;
+}
+
+:is(.baca-toolkit-tabs a, .baca-toolkit-brand, .baca-tabs .baca-tab, .baca-kb-subtab, .baca-tabs-mini .baca-tab):focus-visible {
 	outline: 2px solid var(--baca-primary);
 	outline-offset: 1px;
 }
@@ -106,14 +114,20 @@
 	min-height: 0;
 }
 
+.baca-appbar .baca-iconbtn[aria-controls^="baca-pg-"] {
+	color: #5c6068;
+}
+
+.baca-appbar .baca-iconbtn[aria-controls^="baca-pg-"]:hover,
+.baca-appbar .baca-iconbtn[aria-controls^="baca-pg-"][aria-expanded="true"] {
+	background: transparent;
+	color: #202124;
+}
+
 #baca-ai-root > .baca-ai-root {
 	height: 100%;
 	min-height: 0;
 	padding: 1rem clamp(1rem, 2.5vw, 2rem);
-}
-
-#baca-ai-root > .baca-ai-root.is-fullscreen {
-	height: 100vh;
 }
 
 /*
@@ -131,7 +145,7 @@
 		flex-direction: column;
 	}
 
-	#baca-ai-root > .baca-ai-root:not(.is-fullscreen):has(> :is(.baca-pg, .baca-ws, .baca-img)) {
+	#baca-ai-root > .baca-ai-root:has(> :is(.baca-pg, .baca-ws, .baca-img)) {
 		flex: 1;
 		height: auto;
 	}

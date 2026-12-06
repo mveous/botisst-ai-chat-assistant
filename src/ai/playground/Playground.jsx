@@ -47,6 +47,28 @@ export default function Playground() {
 	return <PlaygroundApp boot={ boot } />;
 }
 
+function PanelToggle( { panel, side, open, label, onClick } ) {
+	return (
+		<button
+			type="button"
+			className={ cx( 'baca-iconbtn', open && 'is-active' ) }
+			aria-label={ label }
+			title={ label }
+			aria-controls={ panel }
+			aria-expanded={ open }
+			onClick={ onClick }
+		>
+			<svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+				<g transform={ side === 'right' ? 'translate(24 0) scale(-1 1)' : undefined }>
+					{ open && <path d="M4 3.5h5v17H4a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z" fill="currentColor" opacity="0.35" /> }
+					<rect x="2" y="3.5" width="20" height="17" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+					<path d="M9 4v16" fill="none" stroke="currentColor" strokeWidth="1.5" />
+				</g>
+			</svg>
+		</button>
+	);
+}
+
 function PlaygroundApp( { boot } ) {
 	const [ notify, toasts ] = useToasts();
 	const init = useMemo( () => pickDefaults( boot, 'text' ), [ boot ] );
@@ -65,7 +87,6 @@ function PlaygroundApp( { boot } ) {
 	const [ kb, setKb ] = useState( DEFAULT_KB );
 	const [ leftOpen, setLeftOpen ] = useState( true );
 	const [ rightOpen, setRightOpen ] = useState( true );
-	const [ full, setFull ] = useState( false );
 	const [ last, setLast ] = useState( null ); // Last completed response metadata.
 	const [ modal, setModal ] = useState( null ); // prompts | retrieval | compare
 	const [ confirmReset, setConfirmReset ] = useState( false );
@@ -158,7 +179,7 @@ function PlaygroundApp( { boot } ) {
 	const kbSource = boot.knowledge.find( ( s ) => s.id === 'rag' );
 
 	return (
-		<div className={ cx( 'baca-ai-root', full && 'is-fullscreen' ) }>
+		<div className="baca-ai-root">
 			<div className="baca-appbar">
 				<h1>
 					<span className="dashicons dashicons-admin-generic" aria-hidden="true" />
@@ -171,13 +192,12 @@ function PlaygroundApp( { boot } ) {
 				<Button size="sm" icon="trash" onClick={ () => ( chat.messages.length ? setConfirmReset( true ) : null ) } disabled={ ! chat.messages.length }>
 					{ __( 'Reset conversation', 'botisst-ai-chat-assistant' ) }
 				</Button>
-				<IconButton icon="admin-settings" label={ leftOpen ? __( 'Hide configuration', 'botisst-ai-chat-assistant' ) : __( 'Show configuration', 'botisst-ai-chat-assistant' ) } active={ leftOpen } onClick={ () => setLeftOpen( ! leftOpen ) } />
-				<IconButton icon="chart-bar" label={ rightOpen ? __( 'Hide analytics', 'botisst-ai-chat-assistant' ) : __( 'Show analytics', 'botisst-ai-chat-assistant' ) } active={ rightOpen } onClick={ () => setRightOpen( ! rightOpen ) } />
-				<IconButton icon={ full ? 'editor-contract' : 'editor-expand' } label={ full ? __( 'Exit full screen', 'botisst-ai-chat-assistant' ) : __( 'Full screen', 'botisst-ai-chat-assistant' ) } onClick={ () => setFull( ! full ) } />
+				<PanelToggle panel="baca-pg-configuration" side="left" label={ leftOpen ? __( 'Hide configuration', 'botisst-ai-chat-assistant' ) : __( 'Show configuration', 'botisst-ai-chat-assistant' ) } open={ leftOpen } onClick={ () => setLeftOpen( ( open ) => ! open ) } />
+				<PanelToggle panel="baca-pg-analytics" side="right" label={ rightOpen ? __( 'Hide analytics', 'botisst-ai-chat-assistant' ) : __( 'Show analytics', 'botisst-ai-chat-assistant' ) } open={ rightOpen } onClick={ () => setRightOpen( ( open ) => ! open ) } />
 			</div>
 
 			<div className={ cx( 'baca-pg', ! leftOpen && 'no-left', ! rightOpen && 'no-right' ) }>
-				<aside className={ cx( 'baca-side baca-pg__left', ! leftOpen && 'is-hidden' ) } aria-label={ __( 'Configuration', 'botisst-ai-chat-assistant' ) }>
+				<aside id="baca-pg-configuration" className={ cx( 'baca-side baca-pg__left', ! leftOpen && 'is-hidden' ) } aria-label={ __( 'Configuration', 'botisst-ai-chat-assistant' ) }>
 					<details className="baca-section" open>
 						<summary>{ __( 'Model', 'botisst-ai-chat-assistant' ) }</summary>
 						<ModelPicker boot={ boot } kind="text" provider={ cfg.provider } model={ cfg.model } onChange={ ( v ) => setCfg( ( c ) => ( { ...c, ...v } ) ) } />
@@ -301,7 +321,7 @@ function PlaygroundApp( { boot } ) {
 					/>
 				</section>
 
-				<aside className={ cx( 'baca-side baca-pg__right', ! rightOpen && 'is-hidden' ) } aria-label={ __( 'Response analytics', 'botisst-ai-chat-assistant' ) }>
+				<aside id="baca-pg-analytics" className={ cx( 'baca-side baca-pg__right', ! rightOpen && 'is-hidden' ) } aria-label={ __( 'Response analytics', 'botisst-ai-chat-assistant' ) }>
 					<Analytics last={ last } cfg={ cfg } kb={ kb } />
 				</aside>
 			</div>

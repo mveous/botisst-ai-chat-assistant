@@ -94,7 +94,6 @@ function WorkspaceApp( { boot } ) {
 	const [ extras, setExtras ] = useState( [] );
 	const [ sidebar, setSidebar ] = useState( window.innerWidth > 782 );
 	const [ details, setDetails ] = useState( false );
-	const [ full, setFull ] = useState( false );
 	const [ modal, setModal ] = useState( null );
 	const [ confirm, setConfirm ] = useState( null );
 	const [ openFolders, setOpenFolders ] = useState( {} );
@@ -320,14 +319,13 @@ function WorkspaceApp( { boot } ) {
 	const noModel = ! sel.model;
 
 	return (
-		<div className={ cx( 'baca-ai-root', full && 'is-fullscreen' ) }>
+		<div className="baca-ai-root">
 			<div className="baca-appbar">
 				<IconButton icon="menu" label={ __( 'Toggle sidebar (Ctrl+B)', 'botisst-ai-chat-assistant' ) } onClick={ () => setSidebar( ! sidebar ) } active={ sidebar } />
 				<h1><span className="dashicons dashicons-format-chat" aria-hidden="true" />{ __( 'AI Workspace', 'botisst-ai-chat-assistant' ) }</h1>
 				<span className="baca-appbar__spacer" />
 				<IconButton icon="info-outline" label={ __( 'Conversation details', 'botisst-ai-chat-assistant' ) } active={ details } onClick={ () => setDetails( ! details ) } />
 				<IconButton icon="editor-help" label={ __( 'Keyboard shortcuts (Ctrl+/)', 'botisst-ai-chat-assistant' ) } onClick={ () => setModal( 'shortcuts' ) } />
-				<IconButton icon={ full ? 'editor-contract' : 'editor-expand' } label={ full ? __( 'Exit full screen', 'botisst-ai-chat-assistant' ) : __( 'Full screen', 'botisst-ai-chat-assistant' ) } onClick={ () => setFull( ! full ) } />
 			</div>
 
 			<div className={ cx( 'baca-ws', ! sidebar && 'no-sidebar' ) }>

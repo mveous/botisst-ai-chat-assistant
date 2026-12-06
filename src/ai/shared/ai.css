@@ -36,12 +36,6 @@ body.baca-ai-admin #wpfooter {
 		height: calc(100vh - 46px);
 	}
 }
-.baca-ai-root.is-fullscreen {
-	position: fixed;
-	inset: 0;
-	z-index: 100000;
-	height: 100vh;
-}
 
 /* ---------- Buttons & controls ---------- */
 .baca-btn {
@@ -929,22 +923,22 @@ body.baca-ai-admin #wpfooter {
  * Wide screens: side panels show their full content without their own scrollbar and the
  * page scrolls instead. Chat columns stay in view, capped at the window height, and long
  * chats scroll inside them. Narrower screens open the panels as overlays, which keep
- * their own scroll, and full screen has no page to scroll.
+ * their own scroll.
  */
 @media (min-width: 1101px) {
-	.baca-ai-root:not(.is-fullscreen):has(> :is(.baca-pg, .baca-ws, .baca-img)) {
+	.baca-ai-root:has(> :is(.baca-pg, .baca-ws, .baca-img)) {
 		height: auto;
 		overflow: visible;
 	}
-	.baca-ai-root:not(.is-fullscreen) > :is(.baca-pg, .baca-ws, .baca-img) {
+	.baca-ai-root > :is(.baca-pg, .baca-ws, .baca-img) {
 		/* clip, unlike hidden, keeps the rounded corners without breaking the sticky chat column. */
 		overflow: clip;
 	}
-	.baca-ai-root:not(.is-fullscreen) > :is(.baca-pg, .baca-ws, .baca-img) > :is(.baca-side, .baca-ws__details, .baca-img__main),
-	.baca-ai-root:not(.is-fullscreen) .baca-ws__side-scroll {
+	.baca-ai-root > :is(.baca-pg, .baca-ws, .baca-img) > :is(.baca-side, .baca-ws__details, .baca-img__main),
+	.baca-ai-root .baca-ws__side-scroll {
 		overflow: visible;
 	}
-	.baca-ai-root:not(.is-fullscreen) > :is(.baca-pg, .baca-ws) > :is(.baca-pg__center, .baca-ws__main) {
+	.baca-ai-root > :is(.baca-pg, .baca-ws) > :is(.baca-pg__center, .baca-ws__main) {
 		position: sticky;
 		top: 32px;
 		align-self: start;
