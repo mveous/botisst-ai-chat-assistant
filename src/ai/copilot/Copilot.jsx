@@ -331,12 +331,11 @@ export default function Copilot() {
 								<p className="description">{ __( 'Suggestions are ideas, not guarantees of search rankings.', 'botisst-ai-chat-assistant' ) }</p>
 							</PanelBody>
 
-							<PanelBody title={ __( 'Result', 'botisst-ai-chat-assistant' ) } { ...panelProps( 'result' ) }>
+							{ ( busy || result || error || note ) && <PanelBody title={ __( 'Result', 'botisst-ai-chat-assistant' ) } { ...panelProps( 'result' ) }>
 								<div aria-live="polite">
 									{ busy && <p><Spinner /> { __( 'Generating…', 'botisst-ai-chat-assistant' ) }</p> }
 									{ error && <Notice status="error" onRemove={ () => setError( '' ) }>{ error }</Notice> }
 									{ note && <Notice status="success" onRemove={ () => setNote( '' ) }>{ note }</Notice> }
-									{ ! busy && ! result && ! error && <p className="description">{ __( 'Pick an action, or select text and use the AI button in the block toolbar. Results are previewed here before anything changes in your post.', 'botisst-ai-chat-assistant' ) }</p> }
 									{ result && ! busy && (
 										<>
 											{ result.format === 'markdown' && (
@@ -401,7 +400,7 @@ export default function Copilot() {
 										</>
 									) }
 								</div>
-							</PanelBody>
+							</PanelBody> }
 
 							<div className="baca-cp-images-anchor" />
 							<CopilotImages boot={ boot } cfg={ cfg } getContext={ collectContext } textSel={ sel } panelProps={ panelProps( 'images' ) } />

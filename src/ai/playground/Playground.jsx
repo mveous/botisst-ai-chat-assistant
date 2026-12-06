@@ -1,8 +1,10 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import AdminPageHeader from '../../admin/components/AdminPageHeader';
 import { request } from '../shared/api';
 import { useChat, ChatThread, Composer, UsageSummary } from '../shared/chat';
 import { Markdown } from '../shared/markdown';
+import useResponsivePanels from '../shared/useResponsivePanels';
 import {
 	Button,
 	IconButton,
@@ -84,8 +86,7 @@ function PlaygroundApp( { boot } ) {
 		stream: true,
 	} );
 	const [ kb, setKb ] = useState( DEFAULT_KB );
-	const [ leftOpen, setLeftOpen ] = useState( true );
-	const [ rightOpen, setRightOpen ] = useState( false );
+	const { left: leftOpen, right: rightOpen, setPanel } = useResponsivePanels( '(max-width: 782px)' );
 	const [ last, setLast ] = useState( null ); // Last completed response metadata.
 	const [ modal, setModal ] = useState( null ); // prompts | retrieval | compare
 	const [ confirmReset, setConfirmReset ] = useState( false );
@@ -177,21 +178,19 @@ function PlaygroundApp( { boot } ) {
 
 	return (
 		<div className="baca-ai-root">
-			<div className="baca-appbar">
-				<h1>
-					<span className="dashicons dashicons-admin-generic" aria-hidden="true" />
-					{ __( 'AI Playground', 'botisst-ai-chat-assistant' ) }
-				</h1>
-				<span className="baca-appbar__spacer" />
+			<AdminPageHeader
+				title={ __( 'AI Playground', 'botisst-ai-chat-assistant' ) }
+				description={ __( 'Test prompts and compare responses with and without your knowledge base.', 'botisst-ai-chat-assistant' ) }
+			>
 				<Button size="sm" icon="book" onClick={ () => setModal( 'prompts' ) }>
 					{ __( 'Prompt library', 'botisst-ai-chat-assistant' ) }
 				</Button>
 				<Button size="sm" icon="trash" onClick={ () => ( chat.messages.length ? setConfirmReset( true ) : null ) } disabled={ ! chat.messages.length }>
 					{ __( 'Reset conversation', 'botisst-ai-chat-assistant' ) }
 				</Button>
-				<PanelToggle panel="baca-pg-configuration" side="left" label={ leftOpen ? __( 'Hide configuration', 'botisst-ai-chat-assistant' ) : __( 'Show configuration', 'botisst-ai-chat-assistant' ) } open={ leftOpen } onClick={ () => setLeftOpen( ( open ) => ! open ) } />
-				<PanelToggle panel="baca-pg-analytics" side="right" label={ rightOpen ? __( 'Hide analytics', 'botisst-ai-chat-assistant' ) : __( 'Show analytics', 'botisst-ai-chat-assistant' ) } open={ rightOpen } onClick={ () => setRightOpen( ( open ) => ! open ) } />
-			</div>
+				<PanelToggle panel="baca-pg-configuration" side="left" label={ leftOpen ? __( 'Hide configuration', 'botisst-ai-chat-assistant' ) : __( 'Show configuration', 'botisst-ai-chat-assistant' ) } open={ leftOpen } onClick={ () => setPanel( 'left' ) } />
+				<PanelToggle panel="baca-pg-analytics" side="right" label={ rightOpen ? __( 'Hide analytics', 'botisst-ai-chat-assistant' ) : __( 'Show analytics', 'botisst-ai-chat-assistant' ) } open={ rightOpen } onClick={ () => setPanel( 'right' ) } />
+			</AdminPageHeader>
 
 			<div className={ cx( 'baca-pg', ! leftOpen && 'no-left', ! rightOpen && 'no-right' ) }>
 				<aside id="baca-pg-configuration" className={ cx( 'baca-side baca-pg__left', ! leftOpen && 'is-hidden' ) } aria-label={ __( 'Configuration', 'botisst-ai-chat-assistant' ) }>
@@ -314,7 +313,7 @@ function PlaygroundApp( { boot } ) {
 					/>
 				</section>
 
-				<aside id="baca-pg-analytics" className={ cx( 'baca-side baca-pg__right', ! rightOpen && 'is-hidden' ) } aria-label={ __( 'Response analytics', 'botisst-ai-chat-assistant' ) }>
+				<aside id="baca-pg-analytics" className={ cx( 'baca-side baca-pg__right', ! rightOpen && 'is-hidden' ) } aria-label={ __( 'Response analytics', 'botisst-ai-chat-assistant' ) } tabIndex={ 0 }>
 					<Analytics last={ last } cfg={ cfg } kb={ kb } />
 				</aside>
 			</div>

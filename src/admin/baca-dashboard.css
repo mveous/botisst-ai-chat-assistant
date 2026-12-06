@@ -25,181 +25,95 @@ body.toplevel_page_baca #baca-admin-root {
 
 /* Design tokens live in admin/baca-ai-theme.css, which loads with this bundle. */
 
-.baca-dashboard-wrapper {
+.baca-kb-index-status,
+.baca-kb-require-index {
     display: flex;
-    flex-direction: row;
-    align-items: stretch;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--baca-border);
+    border-radius: var(--baca-radius-sm);
+    background: var(--baca-card-bg);
+}
+
+.baca-appearance-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+    gap: 1.25rem;
+    align-items: start;
+}
+
+.baca-appearance-layout form {
+    min-width: 0;
+}
+
+.baca-appearance-layout .baca-bot-grid {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.baca-appearance-preview {
+    position: sticky;
+    top: 3rem;
+    min-width: 0;
+}
+
+.baca-preview.baca-preview--compact {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.baca-preview--compact .baca-preview__stage {
+    padding-inline: 0.75rem;
+}
+
+.baca-preview-suggestions {
+    display: grid;
+    gap: 0.375rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.baca-preview-suggestions li {
+    margin: 0;
+    padding: 0.375rem 0.5rem;
+    border: 1px solid var(--baca-border);
+    overflow-wrap: anywhere;
+}
+
+.baca-preview .baca-preview__launcher {
+    width: auto;
+    max-width: calc(100% - 2rem);
+    min-width: 2.75rem;
+    padding-inline: 0.75rem;
+    gap: 0.375rem;
+}
+
+.baca-preview__launcher span:not(.dashicons) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+    .baca-appearance-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .baca-appearance-preview {
+        position: static;
+    }
+}
+
+.baca-dashboard-wrapper {
     width: 100%;
-    max-width: 100%;
-    min-height: calc(100vh - 32px);
     box-sizing: border-box;
     color: var(--baca-text);
     background: var(--baca-bg);
 }
 
-.baca-dashboard-header,
 .baca-content {
     box-sizing: border-box;
-}
-
-/* Sidebar navigation */
-.baca-dashboard-header {
-    background: var(--baca-card-bg);
-    border-inline-end: 1px solid var(--baca-border);
-    align-self: stretch;
-    width: 212px;
-    min-width: 212px;
-    flex-shrink: 0;
-}
-
-/* The sidebar runs the full page height; its links stay in view while the page scrolls. */
-.baca-dashboard-header__inner {
-    position: sticky;
-    top: 32px;
-    display: flex;
-    flex-direction: column;
-}
-
-/* Too short to keep every link in view, so let the links scroll with the page instead. */
-@media (max-height: 720px) {
-    .baca-dashboard-header__inner {
-        position: static;
-    }
-}
-
-.baca-brand {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 1.125rem 1.5rem 1rem;
-    font-size: 1.125rem;
-    font-weight: 800;
-    color: var(--baca-text);
-    letter-spacing: -0.02em;
-}
-
-.baca-tabs {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    padding: 0 1rem 1.25rem;
-}
-
-.baca-nav-group__label {
-    display: block;
-    padding: 0 0.75rem;
-    margin-bottom: 0.375rem;
-    font-size: 0.6875rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--baca-text-muted);
-}
-
-.baca-nav-group {
-    display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
-}
-
-.baca-tab {
-    display: flex;
-    align-items: center;
-    gap: 0.625rem;
-    padding: 0.625rem 0.75rem;
-    margin: 0;
-    width: 100%;
-    text-align: left;
-    color: #4b5563;
-    font-family: inherit;
-    font-weight: 500;
-    font-size: 0.875rem;
-    line-height: 1.25;
-    white-space: nowrap;
-    cursor: pointer;
-    appearance: none;
-    background: transparent;
-    border: none;
-    border-radius: 8px;
-    outline: none;
-    box-shadow: none;
-    transition: color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
-}
-
-.baca-tab:hover:not(.active) {
-    color: #1f2937;
-    background: #f3f4f6;
-}
-
-/* Toolkit tools are links to their own screens; drop WP admin link styling. */
-a.baca-tab {
-    text-decoration: none;
-}
-
-a.baca-tab:active {
-    color: #1f2937;
-}
-
-.baca-tab:focus,
-.baca-tab:active {
-    outline: none;
-}
-
-.baca-tab:focus-visible {
-    outline: 2px solid var(--baca-primary);
-    outline-offset: 1px;
-}
-
-.baca-tab.active,
-.baca-tab.active:hover,
-.baca-tab.active:focus,
-.baca-tab.active:active {
-    color: var(--baca-active-text);
-    font-weight: 600;
-    background: var(--baca-active);
-    box-shadow: none;
-}
-
-.baca-tab.active:focus-visible {
-    outline: 2px solid var(--baca-primary);
-    outline-offset: 1px;
-}
-
-/* Override WP admin button focus styles */
-.baca-dashboard-wrapper .baca-tabs .baca-tab,
-.baca-dashboard-wrapper .baca-tabs .baca-tab:hover,
-.baca-dashboard-wrapper .baca-tabs .baca-tab:focus,
-.baca-dashboard-wrapper .baca-tabs .baca-tab:active,
-.baca-dashboard-wrapper .baca-tabs .baca-tab.active {
-    min-height: 36px;
-    border: none !important;
-    border-radius: 8px !important;
-}
-
-.baca-dashboard-wrapper .baca-tabs .baca-tab:not(.active):focus,
-.baca-dashboard-wrapper .baca-tabs .baca-tab:not(.active):active {
-    box-shadow: none !important;
-}
-
-/* Long (e.g. translated) labels shorten instead of widening the sidebar; the full text is in the title. */
-.baca-tab-label {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.baca-tab .dashicons {
-    font-size: 1.125rem;
-    width: 1.125rem;
-    height: 1.125rem;
-    flex-shrink: 0;
-    color: inherit;
-    opacity: 0.85;
-}
-
-.baca-tab.active .dashicons {
-    color: var(--baca-primary);
-    opacity: 1;
 }
 
 /* Content Area */
@@ -207,10 +121,13 @@ a.baca-tab:active {
     flex: 1 1 auto;
     width: 100%;
     min-width: 0;
-    max-width: 1176px;
-    padding: clamp(1.25rem, 3vw, 2.75rem);
+    padding: var(--baca-page-block) var(--baca-page-inline);
     background: var(--baca-bg);
     margin: 0 auto;
+}
+
+.baca-content > .baca-tab-panel {
+    max-width: 1176px;
 }
 
 /* Confirm dialog sizing */
@@ -226,75 +143,6 @@ a.baca-tab:active {
 
 .baca-confirm-modal__footer {
     justify-content: flex-end;
-}
-
-/* Mobile & tablet nav: wrapping pill bar (782px matches WP admin fold) */
-@media (max-width: 782px) {
-    .baca-dashboard-wrapper {
-        flex-direction: column;
-    }
-
-    .baca-dashboard-header {
-        width: 100%;
-        min-width: 0;
-        border-inline-end: none;
-        border-bottom: 1px solid var(--baca-border);
-    }
-
-    .baca-dashboard-header__inner {
-        position: static;
-    }
-
-    .baca-brand {
-        padding-inline: 1rem;
-    }
-
-    .baca-tabs {
-        flex-direction: row;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.375rem;
-        margin: 0;
-        padding: 0.25rem 1rem 0.875rem;
-    }
-
-    /* Flatten the groups so the tabs wrap as one list */
-    .baca-nav-group {
-        display: contents;
-    }
-
-    .baca-nav-group__label {
-        display: none;
-    }
-
-    .baca-tab {
-        width: auto;
-        flex: 0 0 auto;
-        padding: 0.5rem 0.875rem;
-        font-size: 0.8125rem;
-        background: #f3f4f6;
-    }
-
-    .baca-tab:hover:not(.active) {
-        background: #e5e7eb;
-    }
-}
-
-.baca-content-header {
-    margin-bottom: 1rem;
-}
-
-/* Heading type is shared with the AI Toolkit in admin/baca-ai-theme.css. */
-.baca-content-header h1 {
-    margin: 0 0 0.5rem 0;
-}
-
-.baca-content-header p {
-    color: var(--baca-text-muted);
-    margin: 0;
-    font-size: 0.875rem;
-    font-weight: 400;
-    line-height: 1.55;
 }
 
 /* Floating Toast Popups */

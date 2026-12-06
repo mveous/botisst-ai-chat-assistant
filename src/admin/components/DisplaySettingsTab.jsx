@@ -17,8 +17,6 @@ export default function DisplaySettingsTab( { settings, onSave, showNotice } ) {
 		show_on_mobile: display.show_on_mobile ?? true,
 		exclude_pages: display.exclude_pages || '',
 		position: display.position || 'bottom-right',
-		launcher_text: display.launcher_text || '',
-		placeholder_text: display.placeholder_text || '',
 		trigger_type: display.trigger_type || 'click',
 		trigger_delay: display.trigger_delay ?? 5,
 	} );
@@ -158,7 +156,7 @@ export default function DisplaySettingsTab( { settings, onSave, showNotice } ) {
 
 	return (
 		<div className="baca-display-settings">
-			<form onSubmit={ handleSubmit }>
+			<form onSubmit={ handleSubmit } data-baca-unsaved={ isDirty || undefined }>
 				{ renderToggleCard(
 					'entire_site',
 					__( 'Enable Site-wide Chatbot', 'botisst-ai-chat-assistant' ),
@@ -168,34 +166,6 @@ export default function DisplaySettingsTab( { settings, onSave, showNotice } ) {
 				) }
 
 				<div className="baca-display-grid">
-					<div className="baca-bot-field">
-						<label htmlFor="launcher_text">
-							{ __( 'Chat Button Text', 'botisst-ai-chat-assistant' ) }
-						</label>
-						<input
-							type="text"
-							id="launcher_text"
-							className="baca-bot-input"
-							value={ formData.launcher_text }
-							onChange={ ( e ) => handleChange( 'launcher_text', e.target.value ) }
-							placeholder={ __( 'How can we help?', 'botisst-ai-chat-assistant' ) }
-						/>
-					</div>
-
-					<div className="baca-bot-field">
-						<label htmlFor="placeholder_text">
-							{ __( 'Input Placeholder Text', 'botisst-ai-chat-assistant' ) }
-						</label>
-						<input
-							type="text"
-							id="placeholder_text"
-							className="baca-bot-input"
-							value={ formData.placeholder_text }
-							onChange={ ( e ) => handleChange( 'placeholder_text', e.target.value ) }
-							placeholder={ __( 'Type a message...', 'botisst-ai-chat-assistant' ) }
-						/>
-					</div>
-
 					<div className="baca-bot-field">
 						<label htmlFor="exclude_search_input">
 							{ __( 'Exclude Content (Pages, Posts, Custom Types)', 'botisst-ai-chat-assistant' ) }

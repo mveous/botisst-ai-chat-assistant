@@ -31,6 +31,7 @@
 
 /* Launcher */
 .baca-chat-launcher {
+    box-sizing: border-box;
     width: 64px;
     height: 64px;
     background: linear-gradient(135deg, var(--baca-primary) 0%, color-mix(in srgb, var(--baca-primary) 85%, black) 100%);
@@ -43,6 +44,7 @@
     box-shadow: 0 8px 24px var(--baca-primary-glow);
     transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     position: relative;
+    padding: 0;
     border: 2px solid rgba(255, 255, 255, 0.15);
 }
 
@@ -100,7 +102,8 @@
     transform: translateX(-10px) translateY(2px);
 }
 
-.baca-chat-launcher:hover .baca-launcher-text {
+.baca-chat-launcher:hover .baca-launcher-text,
+.baca-chat-launcher:focus-visible .baca-launcher-text {
     opacity: 1;
     transform: translateX(0) translateY(0);
 }
@@ -286,10 +289,16 @@
     outline: none !important;
 }
 
-.baca-chat-close:focus,
-.baca-chat-clear:focus {
-    outline: none !important;
-    box-shadow: none !important;
+.baca-chat-close:focus-visible,
+.baca-chat-clear:focus-visible {
+    outline: 2px solid currentColor !important;
+    outline-offset: -2px;
+}
+
+.baca-chat-launcher:focus-visible,
+.baca-chat-send:focus-visible {
+    outline: 2px solid var(--baca-text) !important;
+    outline-offset: 2px;
 }
 
 .baca-chat-close .dashicons,
@@ -843,7 +852,7 @@
     }
 
     /* Floating, perfectly centered chat window on mobile */
-    .baca-chat-window {
+    .baca-chat-floating .baca-chat-window {
         position: fixed !important;
         bottom: 16px !important;
         left: 50% !important;
@@ -851,6 +860,7 @@
         width: calc(100vw - 32px) !important;
         max-width: none !important;
         height: calc(100vh - 32px) !important;
+        height: calc(100dvh - 32px) !important;
         max-height: 600px !important;
         border-radius: 24px !important;
         box-shadow: 0 10px 40px rgba(0,0,0,0.15) !important;

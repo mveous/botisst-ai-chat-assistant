@@ -5,7 +5,7 @@ import { ConfirmDialog } from './ui';
 
 const SUB_TABS = [
 	{ id: 'sources', label: __( 'Sources', 'botisst-ai-chat-assistant' ) },
-	{ id: 'vector-db', label: __( 'Database', 'botisst-ai-chat-assistant' ) },
+	{ id: 'vector-db', label: __( 'Database & indexing', 'botisst-ai-chat-assistant' ) },
 ];
 
 const TEXT_KNOWLEDGE_HINT = __(
@@ -164,6 +164,7 @@ export default function KnowledgeBaseTab({ settings, onSave, showNotice }) {
 		embeddingProviderName,
 	};
 	const isDirty = JSON.stringify(currentSnapshot) !== JSON.stringify(baseline);
+	const hasSources = selectedPostTypes.length > 0 || !!knowledgeText.trim() || urls.some((url) => !!url.trim()) || trainingFiles.length > 0;
 
 	// Whether the currently selected post types differ from what's actually
 	// indexed right now (as reported by the server) — e.g. a type was just
@@ -272,11 +273,6 @@ export default function KnowledgeBaseTab({ settings, onSave, showNotice }) {
 			files: true,
 			website: indexWebsite,
 		};
-
-		if (typesToIndex.length === 0) {
-			showNotice(__('Please select at least one content type to index or enable website indexing', 'botisst-ai-chat-assistant'), 'error');
-			return;
-		}
 
 		setIndexing(true);
 		setIndexProgress(null);
@@ -456,7 +452,17 @@ export default function KnowledgeBaseTab({ settings, onSave, showNotice }) {
 					</button>
 				))}
 			</nav>
-			<form onSubmit={handleSubmit}>
+			<form onSubmit={handleSubmit} data-baca-unsaved={ isDirty || undefined }>
+				{stats && (
+					<p className="baca-kb-index-status" role="status">
+						{indexing && indexProgress
+							? indexProgressLabel
+							: Number(stats.total_documents) > 0
+								? sprintf(__('Documents in the index: %s', 'botisst-ai-chat-assistant'), Number(stats.total_documents).toLocaleString())
+								: __('No documents indexed yet.', 'botisst-ai-chat-assistant')}
+						{!indexing && postTypesNeedReindex && <> {__('Re-index after saving changes to your sources.', 'botisst-ai-chat-assistant')}</>}
+					</p>
+				)}
 				<div className={activeSubTab === 'sources' ? '' : 'baca-kb-panel--hidden'}>
 				<article className="baca-kb-card">
 					<header className="baca-kb-card__header">
@@ -473,6 +479,7 @@ export default function KnowledgeBaseTab({ settings, onSave, showNotice }) {
 					<div className="baca-kb-card__body">
 						<textarea
 							className="baca-kb-textarea"
+							aria-label={__('Direct text knowledge', 'botisst-ai-chat-assistant')}
 							rows="8"
 							value={knowledgeText}
 							onChange={(e) => setKnowledgeText(e.target.value)}
@@ -501,6 +508,7 @@ export default function KnowledgeBaseTab({ settings, onSave, showNotice }) {
 									<input
 										type="url"
 										className="baca-kb-url-input"
+										aria-label={sprintf(__('Source URL %d', 'botisst-ai-chat-assistant'), i + 1)}
 										value={url}
 										onChange={(e) => updateUrl(i, e.target.value)}
 										placeholder="https://example.com/page"
@@ -526,10 +534,6 @@ export default function KnowledgeBaseTab({ settings, onSave, showNotice }) {
 					</div>
 				</article>
 
-				</div>
-
-				<div className={activeSubTab === 'vector-db' ? '' : 'baca-kb-panel--hidden'}>
-				{/* Vector Database Selection */}
 				<article className="baca-kb-card">
 						<header className="baca-kb-card__header">
 							<span className="baca-kb-card__icon" aria-hidden="true">
@@ -579,6 +583,13 @@ export default function KnowledgeBaseTab({ settings, onSave, showNotice }) {
 							)}
 						</div>
 					</article>
+					<label className="baca-checkbox baca-kb-require-index">
+						<input type="checkbox" checked={requireIndexedData} onChange={(event) => setRequireIndexedData(event.target.checked)} />
+						<span className="baca-checkbox__label">{__('Require indexed content for chatbot replies', 'botisst-ai-chat-assistant')}</span>
+					</label>
+				</div>
+
+				<div className={activeSubTab === 'vector-db' ? '' : 'baca-kb-panel--hidden'}>
 				<article className="baca-kb-card">
 					<header className="baca-kb-card__header">
 						<span className="baca-kb-card__icon" aria-hidden="true">
@@ -808,7 +819,8 @@ export default function KnowledgeBaseTab({ settings, onSave, showNotice }) {
 							</p>
 							{!embeddingProvider.key && (
 								<p className="baca-kb-warning">
-									{__('⚠️ No AI API key found for the selected provider. Please add an API key in the API Keys tab to enable RAG indexing.', 'botisst-ai-chat-assistant')}
+									{__('Add an API key for the selected embedding provider to enable indexing.', 'botisst-ai-chat-assistant')}{' '}
+									<a href="#api-keys">{__('Open API Keys', 'botisst-ai-chat-assistant')}</a>
 								</p>
 							)}
 						</div>
@@ -823,12 +835,12 @@ export default function KnowledgeBaseTab({ settings, onSave, showNotice }) {
 							: __('Save', 'botisst-ai-chat-assistant')}
 					</button>
 
-					{activeSubTab === 'vector-db' && selectedPostTypes.length > 0 && (
+					{hasSources && (
 						<button
 							type="button"
 							className="baca-btn baca-btn-secondary"
 							onClick={handleIndexContent}
-							disabled={indexing}
+							disabled={indexing || saving || isDirty}
 						>
 							<span className="dashicons dashicons-update" aria-hidden="true" />
 							{indexing
@@ -836,6 +848,7 @@ export default function KnowledgeBaseTab({ settings, onSave, showNotice }) {
 								: __('Index Content Now', 'botisst-ai-chat-assistant')}
 						</button>
 					)}
+					{hasSources && isDirty && <span className="baca-hint">{__('Save your changes before indexing.', 'botisst-ai-chat-assistant')}</span>}
 				</footer>
 			</form>
 

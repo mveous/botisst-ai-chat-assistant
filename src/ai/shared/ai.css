@@ -438,28 +438,6 @@ body.baca-ai-admin #wpfooter {
 	border-top: 1px solid var(--baca-border-soft);
 }
 
-/* ---------- App chrome ---------- */
-.baca-appbar {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.75rem;
-	padding: 0 0 1rem;
-	flex-shrink: 0;
-}
-/* Heading type is shared with the dashboard in admin/baca-ai-theme.css. */
-.baca-appbar h1 {
-	margin: 0;
-	display: flex;
-	align-items: center;
-	gap: 0.45rem;
-}
-.baca-appbar h1 .dashicons {
-	color: var(--baca-primary);
-}
-.baca-appbar__spacer {
-	flex: 1;
-}
 .baca-panel-title {
 	font-size: 11px;
 	font-weight: 700;
@@ -697,6 +675,7 @@ body.baca-ai-admin #wpfooter {
 }
 .baca-composer__bar {
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: space-between;
 	align-items: center;
 	gap: 0.5rem;
@@ -706,6 +685,17 @@ body.baca-ai-admin #wpfooter {
 	align-items: center;
 	gap: 0.25rem;
 	flex-wrap: wrap;
+	min-width: 0;
+	max-width: 100%;
+}
+.baca-composer__bar > .baca-btn {
+	margin-inline-start: auto;
+}
+.baca-composer__tools .baca-composer__model {
+	width: auto;
+	max-width: min(190px, 100%);
+	min-height: 28px;
+	padding: 0 6px;
 }
 
 /* ---------- Markdown ---------- */
@@ -908,6 +898,7 @@ body.baca-ai-admin #wpfooter {
 .baca-pg,
 .baca-ws,
 .baca-img {
+	contain: size;
 	isolation: isolate;
 	overflow: hidden;
 	border: 1px solid var(--baca-border-soft);
@@ -919,40 +910,11 @@ body.baca-ai-admin #wpfooter {
 .baca-img__main {
 	background: var(--baca-subtle);
 }
-/*
- * Wide screens: side panels show their full content without their own scrollbar and the
- * page scrolls instead. Chat columns stay in view, capped at the window height, and long
- * chats scroll inside them. Narrower screens open the panels as overlays, which keep
- * their own scroll.
- */
-@media (min-width: 1101px) {
-	.baca-ai-root:has(> :is(.baca-pg, .baca-ws, .baca-img)) {
-		height: auto;
-		overflow: visible;
-	}
-	.baca-ai-root > :is(.baca-pg, .baca-ws, .baca-img) {
-		/* clip, unlike hidden, keeps the rounded corners without breaking the sticky chat column. */
-		overflow: clip;
-	}
-	.baca-ai-root > :is(.baca-pg, .baca-ws, .baca-img) > :is(.baca-side, .baca-ws__details, .baca-img__main),
-	.baca-ai-root .baca-ws__side-scroll {
-		overflow: visible;
-	}
-	.baca-ai-root > :is(.baca-pg, .baca-ws) > :is(.baca-pg__center, .baca-ws__main) {
-		position: sticky;
-		top: 32px;
-		align-self: start;
-		height: 100%;
-		max-height: calc(100vh - 32px);
-		/* A chat column never makes the row taller. */
-		contain: size;
-	}
-}
 
 /* ---------- Playground ---------- */
 .baca-pg {
 	flex: 1;
-	min-height: 0;
+	min-height: 14rem;
 	display: grid;
 	grid-template-columns: 300px minmax(0, 1fr) 300px;
 }
@@ -1020,17 +982,24 @@ body.baca-ai-admin #wpfooter {
 
 /* ---------- Workspace ---------- */
 .baca-ws {
+	--baca-ws-chat-min-height: 14rem;
+	--baca-ws-sidebar-width: clamp(11rem, 25%, 17.5rem);
+	--baca-ws-details-width: 0px;
 	flex: 1;
-	min-height: 0;
+	min-height: var(--baca-ws-chat-min-height);
 	display: grid;
-	grid-template-columns: 280px minmax(0, 1fr) auto;
+	grid-template-columns: var(--baca-ws-sidebar-width) minmax(0, 1fr) var(--baca-ws-details-width);
 }
-/* The hidden sidebar has no grid item, so the chat starts in the first column. */
 .baca-ws.no-sidebar {
-	grid-template-columns: minmax(0, 1fr) auto;
+	--baca-ws-sidebar-width: 0px;
+}
+.baca-ws.has-details {
+	--baca-ws-details-width: clamp(11rem, 25%, 18.75rem);
 }
 .baca-ws__side {
-	border-right: 1px solid var(--baca-border);
+	grid-column: 1;
+	grid-row: 1;
+	border-inline-end: 1px solid var(--baca-border);
 	display: flex;
 	flex-direction: column;
 	background: #fff;
@@ -1042,6 +1011,7 @@ body.baca-ai-admin #wpfooter {
 .baca-ws__side-scroll {
 	overflow-y: auto;
 	flex: 1;
+	min-height: 0;
 	padding: 0 0.6rem 1rem;
 }
 .baca-ws__side h4 {
@@ -1055,14 +1025,18 @@ body.baca-ai-admin #wpfooter {
 	align-items: center;
 }
 .baca-ws__main {
+	grid-column: 2;
+	grid-row: 1;
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
 	min-height: 0;
 }
 .baca-ws__details {
-	width: 300px;
-	border-left: 1px solid var(--baca-border);
+	grid-column: 3;
+	grid-row: 1;
+	min-width: 0;
+	border-inline-start: 1px solid var(--baca-border);
 	background: #fff;
 	overflow-y: auto;
 }
@@ -1118,7 +1092,7 @@ body.baca-ai-admin #wpfooter {
 /* ---------- Images ---------- */
 .baca-img {
 	flex: 1;
-	min-height: 0;
+	min-height: 14rem;
 	display: grid;
 	grid-template-columns: 340px minmax(0, 1fr);
 }
@@ -1242,6 +1216,12 @@ body.baca-ai-admin #wpfooter {
 		transition: none;
 	}
 }
+.baca-img__options > summary {
+	cursor: pointer;
+	color: var(--baca-text);
+	font-weight: 600;
+	padding-block: 0.5rem;
+}
 .baca-filters {
 	display: flex;
 	flex-wrap: wrap;
@@ -1283,7 +1263,7 @@ body.baca-ai-admin #wpfooter {
 }
 
 /* ---------- Responsive ---------- */
-@media (max-width: 1100px) {
+@media (max-width: 1340px) {
 	.baca-pg,
 	.baca-pg.no-left,
 	.baca-pg.no-right {
@@ -1305,46 +1285,47 @@ body.baca-ai-admin #wpfooter {
 		grid-template-columns: minmax(0, 1fr);
 	}
 }
-@media (min-width: 783px) and (max-width: 1100px) {
-	.baca-ws {
-		position: relative;
-		grid-template-columns: minmax(0, 1fr);
-	}
-	.baca-ws__side,
-	.baca-ws__details {
-		position: absolute;
-		inset-block: 0;
-		z-index: 6;
-		width: min(18rem, 75%);
-		box-shadow: var(--baca-shadow);
-	}
-	.baca-ws__side {
-		inset-inline-start: 0;
-	}
-	.baca-ws__details {
-		inset-inline-end: 0;
-	}
-}
 @media (max-width: 782px) {
 	.baca-pg,
 	.baca-pg.no-left,
 	.baca-pg.no-right,
-	.baca-pg.no-left.no-right,
-	.baca-ws,
-	.baca-ws.no-sidebar {
+	.baca-pg.no-left.no-right {
 		grid-template-columns: minmax(0, 1fr);
 	}
 	.baca-pg__left,
-	.baca-ws__side,
 	.baca-img__side {
 		position: absolute;
 		inset: 0 20% 0 0;
 		z-index: 6;
 		box-shadow: var(--baca-shadow);
 	}
-	.baca-pg,
-	.baca-ws {
+	.baca-pg {
 		position: relative;
+	}
+	.baca-ws {
+		--baca-ws-panel-height: clamp(10rem, 42dvh, 15rem);
+		display: flex;
+		flex-direction: column;
+	}
+	.baca-ws:not(.no-sidebar),
+	.baca-ws.has-details {
+		min-height: calc(var(--baca-ws-chat-min-height) + var(--baca-ws-panel-height));
+	}
+	.baca-ws__side,
+	.baca-ws__details {
+		flex: 0 0 var(--baca-ws-panel-height);
+		border-inline: 0;
+	}
+	.baca-ws__side {
+		border-block-end: 1px solid var(--baca-border);
+	}
+	.baca-ws__details {
+		border-block-start: 1px solid var(--baca-border);
+	}
+	.baca-ws__main {
+		flex: 1;
+		min-height: var(--baca-ws-chat-min-height);
+		overflow-y: auto;
 	}
 	.baca-img {
 		display: block;
@@ -1359,14 +1340,6 @@ body.baca-ai-admin #wpfooter {
 		border-right: 0;
 		border-bottom: 1px solid var(--baca-border);
 		box-shadow: none;
-	}
-	.baca-ws__details {
-		position: absolute;
-		right: 0;
-		top: 0;
-		bottom: 0;
-		z-index: 6;
-		width: min(320px, 90vw);
 	}
 	.baca-compare,
 	.baca-viewer {

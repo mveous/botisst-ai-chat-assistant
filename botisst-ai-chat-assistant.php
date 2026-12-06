@@ -152,7 +152,11 @@ if (!class_exists('BACA_Chat_Assistant')):
 
 			update_option('baca_setup_wizard_redirection', 'done');
 
-			wp_safe_redirect(admin_url('admin.php?page=baca'));
+			$destination = admin_url('admin.php?page=baca');
+			if (get_option('baca_setup_wizard_status') === 'pending') {
+				$destination = add_query_arg('baca_open_wizard', 'true', $destination);
+			}
+			wp_safe_redirect($destination);
 			exit;
 		}
 
@@ -184,7 +188,7 @@ if (!class_exists('BACA_Chat_Assistant')):
 		{
 			$is_wizard_pending = get_option('baca_setup_wizard_status') !== 'completed';
 			$is_dashboard_screen = 'toplevel_page_baca' === $hook || in_array($hook, BACA_AI_Loader::dashboard_hooks(), true);
-			if (!$is_dashboard_screen && !$is_wizard_pending) {
+			if (!current_user_can('manage_options') || (!$is_dashboard_screen && !$is_wizard_pending)) {
 				return;
 			}
 
@@ -192,7 +196,7 @@ if (!class_exists('BACA_Chat_Assistant')):
 
 			// Note: In development, .css may not be generated.
 			if (file_exists(BACA_PATH . 'build/admin/baca-dashboard.css')) {
-				wp_enqueue_style('baca-dashboard-style', BACA_URL . 'build/admin/baca-dashboard.css', [], BACA_VERSION);
+				wp_enqueue_style('baca-dashboard-style', BACA_URL . 'build/admin/baca-dashboard.css', [], (string) filemtime(BACA_PATH . 'build/admin/baca-dashboard.css'));
 			}
 			BACA_AI_Loader::enqueue_theme('baca-dashboard-style');
 
@@ -231,7 +235,8 @@ if (!class_exists('BACA_Chat_Assistant')):
 					// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 					'initial_tab' => BACA_AI_Loader::initial_tab($hook),
 					'can_ai_settings' => current_user_can('manage_options'),
-					'show_setup_wizard' => get_option('baca_setup_wizard_status') === 'pending' || (isset($_GET['baca_open_wizard']) && 'true' === sanitize_text_field(wp_unslash($_GET['baca_open_wizard']))),
+					'offer_setup' => $is_wizard_pending,
+					'show_setup_wizard' => isset($_GET['baca_open_wizard']) && 'true' === sanitize_text_field(wp_unslash($_GET['baca_open_wizard'])),
 				]
 			);
 		}
@@ -243,8 +248,7 @@ if (!class_exists('BACA_Chat_Assistant')):
 		 */
 		public function baca_render_setup_wizard_notice()
 		{
-			$current_screen = function_exists('get_current_screen') ? get_current_screen() : null;
-			if ($current_screen && 'toplevel_page_baca' === $current_screen->id) {
+			if (!current_user_can('manage_options') || BACA_AI_Loader::is_admin_screen()) {
 				return;
 			}
 
@@ -477,14 +481,15 @@ if (!class_exists('BACA_Chat_Assistant')):
 		}
 
 		/**
-		 * Render the dashboard from a static context (menu aliases such as
-		 * Knowledge Base / AI Providers use the same React dashboard).
+		 * Render the shared admin layout for dashboard screens.
 		 *
 		 * @return void
 		 */
 		public static function render_dashboard_proxy()
 		{
-			require_once BACA_PATH . 'admin/baca-dashboard/baca-dashboard.php';
+			BACA_AI_Loader::render_admin_layout(static function () {
+				require BACA_PATH . 'admin/baca-dashboard/baca-dashboard.php';
+			});
 		}
 
 		/**
@@ -494,7 +499,7 @@ if (!class_exists('BACA_Chat_Assistant')):
 		 */
 		public function baca_render_admin_page()
 		{
-			require_once BACA_PATH . 'admin/baca-dashboard/baca-dashboard.php';
+			self::render_dashboard_proxy();
 		}
 
 		/**

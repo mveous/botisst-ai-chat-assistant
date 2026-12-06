@@ -709,9 +709,10 @@ class BACA_AI_Images {
 		$t     = BACA_AI_Schema::table( 'ai_images' );
 		$where = [ 'user_id = %d' ];
 		$args  = [ get_current_user_id() ];
-		if ( ! empty( $q['search'] ) ) {
+		$search = sanitize_text_field( $q['search'] ?? '' );
+		if ( '' !== $search ) {
 			$where[] = 'prompt LIKE %s';
-			$args[]  = '%' . $wpdb->esc_like( sanitize_text_field( $q['search'] ) ) . '%';
+			$args[]  = '%' . $wpdb->esc_like( $search ) . '%';
 		}
 		foreach ( [ 'provider', 'model' ] as $f ) {
 			if ( ! empty( $q[ $f ] ) ) {

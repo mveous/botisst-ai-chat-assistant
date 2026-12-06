@@ -81,7 +81,7 @@ export default function AiToolkitTab( { showNotice } ) {
 
 	return (
 		<div className="baca-instructions-settings">
-			<form onSubmit={ save }>
+			<form onSubmit={ save } data-baca-unsaved={ dirty || undefined }>
 				<Card icon="dashicons-database" title={ __( 'Data & logging', 'botisst-ai-chat-assistant' ) }>
 					<div className="baca-tk-grid baca-tk-grid--2">
 						{ num( 'retention_days', __( 'Keep conversations for (days)', 'botisst-ai-chat-assistant' ), __( '0 keeps them until you delete them. Pinned and favorite conversations, and Media Library images, are never deleted automatically.', 'botisst-ai-chat-assistant' ), 0, 3650 ) }

@@ -134,7 +134,7 @@ export default function ApiKeysTab({ settings, onSave, showNotice }) {
 
 	return (
 		<div className="baca-api-keys">
-			<form onSubmit={ handleSubmit }>
+			<form onSubmit={ handleSubmit } data-baca-unsaved={ isDirty || undefined }>
 				{ Object.entries( PROVIDERS ).map( ( [ id, providerData ] ) => (
 					<article key={ id } className="baca-api-provider-card">
 						<header className="baca-api-provider-card__header" style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } }>
@@ -142,12 +142,13 @@ export default function ApiKeysTab({ settings, onSave, showNotice }) {
 							{ isConnected( id ) && (
 								<div className="baca-api-provider-toggle" style={ { display: 'flex', alignItems: 'center', gap: '8px' } }>
 									<span style={ { fontSize: '12px', fontWeight: '500', color: formData.default_provider === id ? 'var(--baca-success, #10b981)' : '#6b7280' } }>
-										{ formData.default_provider === id ? __( 'Active', 'botisst-ai-chat-assistant' ) : __( 'Inactive', 'botisst-ai-chat-assistant' ) }
+										{ formData.default_provider === id ? __( 'Used by chatbot', 'botisst-ai-chat-assistant' ) : __( 'Available', 'botisst-ai-chat-assistant' ) }
 									</span>
 									<label className="baca-toggle" htmlFor={ `toggle_${ id }` }>
 										<input
 											id={ `toggle_${ id }` }
 											type="checkbox"
+											aria-label={ __( 'Use as the chatbot provider', 'botisst-ai-chat-assistant' ) + ' (' + providerData.name + ')' }
 											checked={ formData.default_provider === id }
 											onChange={ ( e ) => {
 												const checked = e.target.checked;
@@ -213,7 +214,7 @@ export default function ApiKeysTab({ settings, onSave, showNotice }) {
 							{ isConnected( id ) && modelsList[ id ] && Object.keys( modelsList[ id ] ).length > 0 && (
 								<div className="baca-api-field">
 									<label htmlFor={ `models_${ id }` }>
-										{ __( 'Select Model', 'botisst-ai-chat-assistant' ) }
+										{ __( 'Chatbot model', 'botisst-ai-chat-assistant' ) }
 									</label>
 									<select
 										id={ `models_${ id }` }

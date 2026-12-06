@@ -1,6 +1,7 @@
 import { useEffect, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
+import { saveSetupStatus } from '../setupStatus';
 
 const PROVIDERS = {
 	openai: {
@@ -28,7 +29,7 @@ const VECTOR_DB_OPTIONS = [
 
 async function updateWizardStatus(status) {
 	try {
-		await apiFetch({ path: '/baca/v1/setup-wizard', method: 'POST', data: { status } });
+		await saveSetupStatus(status);
 	} catch (e) {
 		// Non-fatal — worst case the wizard offers to run again next visit.
 	}
@@ -631,12 +632,7 @@ export default function SetupWizard({ open, settings, onSave, onClose, showNotic
 	const isLastStep = vectorDb === 'pinecone' ? step === 5 : step === 4;
 
 	const handleSkip = () => {
-		const total = vectorDb === 'pinecone' ? 5 : 4;
-		if (step === total) {
-			handleClose('skipped');
-		} else {
-			changeStep(step + 1);
-		}
+		handleClose('skipped');
 	};
 
 	const handleNextClick = () => {
@@ -717,14 +713,15 @@ export default function SetupWizard({ open, settings, onSave, onClose, showNotic
 								type="button"
 								className="baca-btn baca-btn-primary"
 								onClick={() => {
-									if (window.location.href.includes('page=baca')) {
+									if (new URLSearchParams(window.location.search).get('page') === 'baca') {
+										window.location.hash = 'api-keys';
 										onClose();
 									} else {
 										window.location.href = 'admin.php?page=baca';
 									}
 								}}
 							>
-								{__('Go to Settings', 'botisst-ai-chat-assistant')}
+								{__('Go to API Keys', 'botisst-ai-chat-assistant')}
 							</button>
 						</>
 					) : (
@@ -735,7 +732,7 @@ export default function SetupWizard({ open, settings, onSave, onClose, showNotic
 								onClick={handleSkip}
 								disabled={busy}
 							>
-								{__('Skip for now', 'botisst-ai-chat-assistant')}
+								{step === 1 ? __('Skip setup', 'botisst-ai-chat-assistant') : __('Set up knowledge later', 'botisst-ai-chat-assistant')}
 							</button>
 							<button
 								type="button"

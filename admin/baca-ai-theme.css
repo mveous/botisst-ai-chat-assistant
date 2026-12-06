@@ -28,83 +28,269 @@
 	--baca-transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* ---------- Toolkit screen shell (rendered by BACA_AI_Loader) ---------- */
-.baca-toolkit-screen {
-	display: flex;
-	flex-direction: column;
-	min-height: 520px;
-	height: calc(100vh - 32px);
+/* WordPress and third-party notices belong outside the Botisst admin screens. */
+.baca-external-notices,
+body.baca-plugin-admin #wpcontent :is(.notice, .updated, .error, .update-nag):not(.baca-admin-layout *) {
+	display: none !important;
+}
+
+/* ---------- Shared admin navigation ---------- */
+.baca-admin-layout,
+body.baca-ai-admin #wpbody-content {
+	--baca-admin-bar-height: 32px;
+}
+
+.baca-admin-layout {
+	--baca-page-inline: clamp(1rem, 2.5vw, 2rem);
+	--baca-page-block: 1rem;
+	display: grid;
+	grid-template-columns: 212px minmax(0, 1fr);
+	min-height: calc(100vh - var(--baca-admin-bar-height));
+	min-height: calc(100dvh - var(--baca-admin-bar-height));
 	background: var(--baca-bg);
 }
 
-.baca-toolkit-screen.baca-toolkit-screen--settings {
-	height: auto;
-	min-height: 0;
+.baca-admin-layout__content {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
 }
 
-.baca-toolkit-screen--settings .baca-dashboard-wrapper {
-	min-height: 0;
+.baca-admin-sidebar {
+	background: var(--baca-card-bg);
+	border-inline-end: 1px solid var(--baca-border);
 }
 
-.baca-toolkit-header {
+.baca-admin-sidebar__inner {
+	position: sticky;
+	top: var(--baca-admin-bar-height);
+	max-height: calc(100dvh - var(--baca-admin-bar-height));
+	overflow: auto;
+}
+
+.baca-admin-sidebar__header {
 	display: flex;
 	align-items: center;
-	flex-wrap: wrap;
-	gap: 1.5rem;
-	padding: 0.75rem clamp(1rem, 2.5vw, 2rem);
-	border-bottom: 1px solid var(--baca-border);
-	background: var(--baca-card-bg);
+	justify-content: space-between;
 }
 
-.baca-toolkit-brand {
+.baca-admin-brand {
 	display: flex;
 	align-items: center;
 	gap: 0.75rem;
+	padding: 1.125rem 1.5rem 1rem;
 	color: var(--baca-text);
 	font-size: 1.125rem;
-	font-weight: 700;
-	letter-spacing: -0.025em;
+	font-weight: 800;
+	letter-spacing: -0.02em;
+}
+
+.baca-admin-menu {
+	display: grid;
+	gap: 0.125rem;
+	padding: 0 1rem 1rem;
+}
+
+.baca-admin-menu__link,
+.baca-admin-menu-toggle {
+	display: flex;
+	align-items: center;
+	gap: 0.625rem;
+	min-height: 40px;
+	box-sizing: border-box;
+	padding: 0.5rem 0.75rem;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--baca-text-muted);
+	font-size: 0.875rem;
+	font-weight: 500;
+	line-height: 1.25;
 	text-decoration: none;
 }
 
-.baca-toolkit-brand:hover {
-	color: var(--baca-primary);
+.baca-admin-menu__link .dashicons {
+	flex: 0 0 auto;
+	font-size: 1.125rem;
+	line-height: 20px;
+}
+
+.baca-admin-menu__link[hidden],
+.baca-admin-menu-toggle,
+.baca-admin-rail-toggle {
+	display: none;
+}
+
+.baca-admin-menu__link:hover,
+.baca-admin-menu-toggle:hover {
+	background: var(--baca-subtle);
+	color: var(--baca-text);
+}
+
+.baca-admin-menu__link[aria-current="page"] {
+	background: var(--baca-active);
+	color: var(--baca-active-text);
+	font-weight: 600;
+}
+
+@media (min-width: 1101px) {
+	.baca-admin-layout.is-navigation-collapsed {
+		grid-template-columns: 64px minmax(0, 1fr);
+	}
+
+	.baca-admin-layout .baca-admin-brand {
+		padding-inline-end: 0;
+	}
+
+	.baca-admin-sidebar.is-collapsible .baca-admin-rail-toggle {
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		flex: 0 0 auto;
+		margin-inline-end: 0.625rem;
+		padding: 0;
+		border: 0;
+		border-radius: 8px;
+		background: transparent;
+		color: var(--baca-text-muted);
+		cursor: pointer;
+	}
+
+	.baca-admin-sidebar.is-collapsible .baca-admin-rail-toggle:hover {
+		background: var(--baca-subtle);
+		color: var(--baca-text);
+	}
+
+	.baca-admin-rail-toggle[aria-expanded="true"] .dashicons,
+	.rtl .baca-admin-rail-toggle[aria-expanded="false"] .dashicons {
+		transform: rotate(180deg);
+	}
+
+	.rtl .baca-admin-rail-toggle[aria-expanded="true"] .dashicons {
+		transform: none;
+	}
+
+	.baca-admin-layout.is-navigation-collapsed .baca-admin-sidebar__header {
+		justify-content: center;
+		padding-block: 0.75rem;
+	}
+
+	.baca-admin-layout.is-navigation-collapsed .baca-admin-brand {
+		display: none;
+	}
+
+	.baca-admin-layout.is-navigation-collapsed .baca-admin-rail-toggle {
+		margin: 0;
+	}
+
+	.baca-admin-layout.is-navigation-collapsed .baca-admin-menu {
+		padding-inline: 0.375rem;
+	}
+
+	.baca-admin-layout.is-navigation-collapsed .baca-admin-menu__link {
+		position: relative;
+		justify-content: center;
+		padding-inline: 0;
+	}
+
+	.baca-admin-layout.is-navigation-collapsed .baca-admin-menu__label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+}
+
+/* ---------- Toolkit screen shell (rendered by BACA_AI_Loader) ---------- */
+body.baca-ai-admin #wpbody-content {
+	display: flex;
+	flex-direction: column;
+	height: calc(100vh - var(--baca-admin-bar-height));
+	height: calc(100dvh - var(--baca-admin-bar-height));
+}
+
+.baca-toolkit-screen {
+	display: flex;
+	flex-direction: column;
+	background: var(--baca-bg);
+}
+
+/* Keep overflow scrollable without drawing tracks inside the sidebars. */
+.baca-toolkit-screen :is(.baca-side, .baca-ws__side-scroll, .baca-ws__details),
+.baca-admin-layout:has(.baca-toolkit-screen) .baca-admin-sidebar__inner {
+	scrollbar-width: none;
+}
+
+.baca-toolkit-screen :is(.baca-side, .baca-ws__side-scroll, .baca-ws__details)::-webkit-scrollbar,
+.baca-admin-layout:has(.baca-toolkit-screen) .baca-admin-sidebar__inner::-webkit-scrollbar {
+	display: none;
+}
+
+.baca-toolkit-screen :is(.baca-pg__right, .baca-ws__details):focus-visible {
+	outline: 2px solid var(--baca-text-muted);
+	outline-offset: -2px;
+}
+
+body.baca-ai-admin :is(.baca-admin-layout, .baca-toolkit-screen) {
+	flex: 1;
+	min-height: min-content;
+}
+
+.baca-section-nav {
+	display: flex;
+	flex-wrap: wrap;
+	flex-shrink: 0;
+	gap: 0.25rem;
+	padding: 0.375rem;
+	border: 1px solid var(--baca-border);
+	border-radius: var(--baca-radius);
+	background: var(--baca-card-bg);
 }
 
 .baca-toolkit-tabs {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.25rem;
+	margin: var(--baca-page-block) var(--baca-page-inline) 0;
 }
 
-.baca-toolkit-tabs a {
+.baca-content > .baca-section-nav {
+	margin-block-end: var(--baca-page-block);
+}
+
+.baca-section-nav a {
+	box-sizing: border-box;
+	max-width: 100%;
 	padding: 0.625rem 0.75rem;
 	border-radius: 8px;
-	color: #4b5563;
+	color: var(--baca-text-muted);
 	font-size: 0.875rem;
 	font-weight: 600;
+	line-height: 1.25;
+	overflow-wrap: anywhere;
 	text-decoration: none;
 }
 
-.baca-toolkit-tabs a:hover {
-	background: #f3f4f6;
+.baca-section-nav a:hover {
+	background: var(--baca-subtle);
+	color: var(--baca-text);
 }
 
-.baca-toolkit-tabs a[aria-current="page"] {
+.baca-section-nav a[aria-current="page"] {
 	background: var(--baca-active);
 	color: var(--baca-active-text);
 }
 
 /* WordPress applies a box-shadow to anchor focus, including mouse clicks. */
-:is(.baca-toolkit-tabs a, .baca-toolkit-brand, .baca-tabs a.baca-tab):focus {
+:is(.baca-admin-menu__link, .baca-admin-menu-toggle, .baca-admin-rail-toggle, .baca-section-nav a):focus {
 	box-shadow: none;
 }
 
-:is(.baca-toolkit-tabs a, .baca-toolkit-brand, .baca-tabs .baca-tab, .baca-kb-subtab, .baca-tabs-mini .baca-tab):focus:not(:focus-visible) {
+:is(.baca-admin-menu__link, .baca-admin-menu-toggle, .baca-admin-rail-toggle, .baca-section-nav a, .baca-kb-subtab, .baca-tabs-mini .baca-tab):focus:not(:focus-visible) {
 	outline: none;
 }
 
-:is(.baca-toolkit-tabs a, .baca-toolkit-brand, .baca-tabs .baca-tab, .baca-kb-subtab, .baca-tabs-mini .baca-tab):focus-visible {
+:is(.baca-admin-menu__link, .baca-admin-menu-toggle, .baca-admin-rail-toggle, .baca-section-nav a, .baca-kb-subtab, .baca-tabs-mini .baca-tab):focus-visible {
 	outline: 2px solid var(--baca-primary);
 	outline-offset: 1px;
 }
@@ -234,49 +420,52 @@
 }
 
 #baca-ai-root {
+	display: flex;
+	flex-direction: column;
 	flex: 1;
 	min-height: 0;
 }
 
-.baca-appbar .baca-iconbtn[aria-controls^="baca-pg-"] {
+/* Use one focus border per field, including the shared chat composer. */
+.baca-ai-root .baca-composer:focus-within {
+	border-color: var(--baca-border);
+	box-shadow: none;
+}
+
+.baca-ai-root .baca-composer:has(.baca-composer__input:focus),
+:is(.baca-ai-root, .baca-dialog) .baca-input:focus {
+	border-color: var(--baca-text-muted);
+}
+
+.baca-ai-root .baca-composer .baca-composer__input:focus,
+:is(.baca-ai-root, .baca-dialog) .baca-input:focus {
+	outline: none;
+	box-shadow: none;
+}
+
+.baca-ai-root .baca-composer .baca-composer__input:focus {
+	border: 0;
+}
+
+.baca-page-header .baca-iconbtn[aria-controls^="baca-pg-"] {
 	color: #5c6068;
 }
 
-.baca-appbar .baca-iconbtn[aria-controls^="baca-pg-"]:hover,
-.baca-appbar .baca-iconbtn[aria-controls^="baca-pg-"][aria-expanded="true"] {
+.baca-page-header .baca-iconbtn[aria-controls^="baca-pg-"]:hover,
+.baca-page-header .baca-iconbtn[aria-controls^="baca-pg-"][aria-expanded="true"] {
 	background: transparent;
 	color: #202124;
 }
 
 #baca-ai-root > .baca-ai-root {
-	height: 100%;
-	min-height: 0;
-	padding: 1rem clamp(1rem, 2.5vw, 2rem);
-}
-
-/*
- * The Playground, Image Generator and Workspace side panels show their full content without
- * their own scrollbars, so on wide screens the screen grows with them and the page scrolls instead.
- */
-@media (min-width: 1101px) {
-	.baca-toolkit-screen:has(:is(.baca-pg, .baca-ws, .baca-img)) {
-		height: auto;
-		min-height: calc(100vh - 32px);
-	}
-
-	.baca-toolkit-screen:has(:is(.baca-pg, .baca-ws, .baca-img)) #baca-ai-root {
-		display: flex;
-		flex-direction: column;
-	}
-
-	#baca-ai-root > .baca-ai-root:has(> :is(.baca-pg, .baca-ws, .baca-img)) {
-		flex: 1;
-		height: auto;
-	}
+	flex: 1;
+	height: auto;
+	min-height: min-content;
+	padding: var(--baca-page-block) var(--baca-page-inline);
 }
 
 /* ---------- Shared by the dashboard and the AI Toolkit ---------- */
-:is(.baca-brand, .baca-toolkit-brand) .dashicons {
+.baca-admin-brand .dashicons {
 	display: grid;
 	place-items: center;
 	width: 2rem;
@@ -287,13 +476,131 @@
 	font-size: 1.125rem;
 }
 
-.baca-dashboard-wrapper .baca-content-header h1,
-.baca-ai-root .baca-appbar h1 {
+.baca-page-header {
+	display: flex;
+	flex-wrap: wrap;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem 1rem;
+	margin-block-end: var(--baca-page-block);
+	padding: 0.875rem 1rem;
+	border: 1px solid var(--baca-border);
+	border-radius: var(--baca-radius);
+	background: var(--baca-card-bg);
+}
+
+.baca-page-header__text {
+	flex: 1 1 15rem;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.baca-page-header h1 {
+	margin: 0;
 	color: var(--baca-text);
 	font-size: clamp(1.375rem, 2vw, 1.875rem);
 	font-weight: 700;
 	line-height: 1.2;
 	letter-spacing: -0.035em;
+}
+
+.baca-page-header p {
+	margin: 0.25rem 0 0;
+	color: var(--baca-text-muted);
+	font-size: 0.875rem;
+	line-height: 1.45;
+}
+
+.baca-page-header__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	min-width: 0;
+}
+
+.baca-page-header__actions :is(.baca-btn, .baca-iconbtn) {
+	min-height: 36px;
+	max-width: 100%;
+}
+
+.baca-setup-banner {
+	display: flex;
+	flex-shrink: 0;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
+	margin-block-end: var(--baca-page-block);
+	padding: 0.625rem 0.875rem;
+	border: 1px solid var(--baca-border);
+	border-radius: var(--baca-radius);
+	background: var(--baca-card-bg);
+}
+
+.baca-setup-banner__text {
+	flex: 1 1 13rem;
+	min-width: 0;
+	font-size: 0.875rem;
+	overflow-wrap: anywhere;
+}
+
+.baca-setup-banner__text strong {
+	color: var(--baca-text);
+}
+
+.baca-setup-banner__text p {
+	margin: 0.125rem 0 0;
+	color: var(--baca-text-muted);
+}
+
+.baca-setup-banner__text [role="alert"] {
+	color: var(--baca-error);
+}
+
+.baca-setup-banner__actions {
+	display: flex;
+	flex-wrap: nowrap;
+	align-items: center;
+	gap: 0.375rem;
+	min-width: 0;
+	max-width: 100%;
+}
+
+/* Beat the global ≤768px `.baca-btn { width: 100% }` rule, which pushed the
+   dismiss button onto its own line on tablets. */
+.baca-setup-banner__actions .baca-btn {
+	width: auto;
+	min-width: 0;
+	min-height: 36px;
+	max-width: 100%;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.baca-setup-banner__dismiss {
+	display: grid;
+	flex-shrink: 0;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	padding: 0;
+	border: 0;
+	border-radius: var(--baca-radius-sm);
+	background: transparent;
+	color: var(--baca-text-muted);
+	cursor: pointer;
+}
+
+.baca-setup-banner__dismiss:hover:not(:disabled) {
+	background: var(--baca-subtle);
+	color: var(--baca-text);
+}
+
+.baca-setup-banner__dismiss:focus-visible {
+	outline: 2px solid var(--baca-primary);
+	outline-offset: 1px;
 }
 
 :is(.baca-dashboard-wrapper, .baca-wizard-modal, .baca-ai-root, .baca-cp, .baca-dialog) .baca-btn-primary {
@@ -329,18 +636,54 @@
 	outline-offset: 2px;
 }
 
+@media (max-width: 1100px) {
+	.baca-admin-layout {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto minmax(min-content, 1fr);
+	}
+
+	.baca-admin-sidebar {
+		border-inline-end: 0;
+		border-bottom: 1px solid var(--baca-border);
+	}
+
+	.baca-admin-sidebar__inner {
+		position: static;
+		max-height: none;
+		overflow: visible;
+	}
+
+	.baca-admin-sidebar.is-collapsible .baca-admin-brand {
+		display: none;
+	}
+
+	.baca-admin-sidebar.is-collapsible .baca-admin-menu-toggle {
+		display: flex;
+		justify-content: space-between;
+		width: calc(100% - 2rem);
+		min-height: 44px;
+		margin: 0.25rem 1rem;
+		cursor: pointer;
+		color: var(--baca-text);
+		font-weight: 700;
+	}
+
+	.baca-admin-menu-toggle[aria-expanded="true"] .dashicons {
+		transform: rotate(180deg);
+	}
+
+	.baca-admin-sidebar.is-collapsible .baca-admin-menu-toggle[aria-expanded="false"] + .baca-admin-menu {
+		display: none;
+	}
+}
+
 @media (max-width: 782px) {
-	.baca-toolkit-screen {
-		height: calc(100vh - 46px);
+	.baca-admin-layout,
+	body.baca-ai-admin #wpbody-content {
+		--baca-admin-bar-height: 46px;
 	}
 
-	.baca-toolkit-header {
-		align-items: flex-start;
-		flex-direction: column;
-		gap: 0.5rem;
-	}
-
-	.baca-ai-root .baca-appbar h1 {
+	.baca-page-header h1 {
 		font-size: 1.25rem;
 	}
 
@@ -352,5 +695,35 @@
 	:is(.baca-dashboard-wrapper, .baca-wizard-modal, .baca-ai-root, .baca-cp, .baca-dialog)
 		:is(input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select) {
 		min-block-size: 40px;
+	}
+}
+
+@media (max-width: 480px) {
+	.baca-admin-layout {
+		--baca-page-inline: 0.75rem;
+		--baca-page-block: 0.75rem;
+	}
+
+	.baca-section-nav a {
+		padding: 0.5rem 0.55rem;
+	}
+
+	.baca-page-header {
+		padding: 0.75rem;
+	}
+
+	.baca-setup-banner__actions {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		flex-basis: 100%;
+	}
+
+	.baca-setup-banner__actions .baca-btn {
+		min-height: 44px;
+	}
+
+	.baca-setup-banner__dismiss {
+		width: 44px;
+		height: 44px;
 	}
 }

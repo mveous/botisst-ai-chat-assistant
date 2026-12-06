@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import AdminPageHeader from '../../admin/components/AdminPageHeader';
 import { request } from '../shared/api';
 import { useChat, ChatThread, Composer, UsageSummary } from '../shared/chat';
+import useResponsivePanels from '../shared/useResponsivePanels';
 import {
 	Button,
 	IconButton,
@@ -23,6 +25,8 @@ import {
 	cx,
 } from '../shared/ui';
 import { TOOLS } from './tools';
+
+const WORKSPACE_STACKED_PANELS = '(max-width: 782px)';
 
 export default function Workspace() {
 	const { loading, data: boot, error, reload } = useBootstrap();
@@ -92,8 +96,7 @@ function WorkspaceApp( { boot } ) {
 	const [ current, setCurrent ] = useState( null );
 	const [ kbOn, setKbOn ] = useState( false );
 	const [ extras, setExtras ] = useState( [] );
-	const [ sidebar, setSidebar ] = useState( window.innerWidth > 782 );
-	const [ details, setDetails ] = useState( false );
+	const { left: sidebar, right: details, setPanel } = useResponsivePanels( WORKSPACE_STACKED_PANELS );
 	const [ modal, setModal ] = useState( null );
 	const [ confirm, setConfirm ] = useState( null );
 	const [ openFolders, setOpenFolders ] = useState( {} );
@@ -202,8 +205,8 @@ function WorkspaceApp( { boot } ) {
 			}
 			setKbOn( !! c.config?.knowledge );
 			setExtras( [] );
-			if ( window.innerWidth <= 782 ) {
-				setSidebar( false );
+			if ( window.matchMedia( WORKSPACE_STACKED_PANELS ).matches ) {
+				setPanel( 'left', false );
 			}
 		} catch ( e ) {
 			notify( e.message, 'error' );
@@ -260,14 +263,14 @@ function WorkspaceApp( { boot } ) {
 			const mod = e.ctrlKey || e.metaKey;
 			if ( mod && e.key.toLowerCase() === 'k' ) {
 				e.preventDefault();
-				setSidebar( true );
+				setPanel( 'left', true );
 				setTimeout( () => searchRef.current?.focus(), 50 );
 			} else if ( mod && e.shiftKey && e.key.toLowerCase() === 'o' ) {
 				e.preventDefault();
 				newChat();
 			} else if ( mod && e.key.toLowerCase() === 'b' ) {
 				e.preventDefault();
-				setSidebar( ( s ) => ! s );
+				setPanel( 'left' );
 			} else if ( mod && e.key === '/' ) {
 				e.preventDefault();
 				setModal( 'shortcuts' );
@@ -275,7 +278,7 @@ function WorkspaceApp( { boot } ) {
 		};
 		document.addEventListener( 'keydown', onKey );
 		return () => document.removeEventListener( 'keydown', onKey );
-	}, [ newChat ] );
+	}, [ newChat, setPanel ] );
 
 	const sendWithExtras = ( text, atts ) => {
 		chat.send( text, atts );
@@ -320,16 +323,17 @@ function WorkspaceApp( { boot } ) {
 
 	return (
 		<div className="baca-ai-root">
-			<div className="baca-appbar">
-				<IconButton icon="menu" label={ __( 'Toggle sidebar (Ctrl+B)', 'botisst-ai-chat-assistant' ) } onClick={ () => setSidebar( ! sidebar ) } active={ sidebar } />
-				<h1><span className="dashicons dashicons-format-chat" aria-hidden="true" />{ __( 'AI Workspace', 'botisst-ai-chat-assistant' ) }</h1>
-				<span className="baca-appbar__spacer" />
-				<IconButton icon="info-outline" label={ __( 'Conversation details', 'botisst-ai-chat-assistant' ) } active={ details } onClick={ () => setDetails( ! details ) } />
+			<AdminPageHeader
+				title={ __( 'AI Workspace', 'botisst-ai-chat-assistant' ) }
+				description={ __( 'Work with assistants and organize your saved conversations.', 'botisst-ai-chat-assistant' ) }
+			>
+				<IconButton icon="menu" label={ __( 'Toggle conversations (Ctrl+B)', 'botisst-ai-chat-assistant' ) } onClick={ () => setPanel( 'left' ) } active={ sidebar } aria-controls="baca-ws-conversations" aria-expanded={ sidebar } />
+				<IconButton icon="info-outline" label={ __( 'Conversation details', 'botisst-ai-chat-assistant' ) } active={ details } onClick={ () => setPanel( 'right' ) } aria-controls={ details ? 'baca-ws-details' : undefined } aria-expanded={ details } />
 				<IconButton icon="editor-help" label={ __( 'Keyboard shortcuts (Ctrl+/)', 'botisst-ai-chat-assistant' ) } onClick={ () => setModal( 'shortcuts' ) } />
-			</div>
+			</AdminPageHeader>
 
-			<div className={ cx( 'baca-ws', ! sidebar && 'no-sidebar' ) }>
-				<nav className="baca-ws__side" aria-label={ __( 'Conversations', 'botisst-ai-chat-assistant' ) }>
+			<div className={ cx( 'baca-ws', ! sidebar && 'no-sidebar', details && 'has-details' ) }>
+				<nav id="baca-ws-conversations" className="baca-ws__side" aria-label={ __( 'Conversations', 'botisst-ai-chat-assistant' ) }>
 					<div style={ { padding: '0.75rem 0.6rem 0.4rem' } }>
 						<Button variant="primary" icon="plus-alt2" style={ { width: '100%' } } onClick={ () => newChat() }>{ __( 'New chat', 'botisst-ai-chat-assistant' ) }</Button>
 						<input ref={ searchRef } className="baca-input" style={ { marginTop: 8 } } type="search" placeholder={ __( 'Search conversations (Ctrl+K)', 'botisst-ai-chat-assistant' ) } aria-label={ __( 'Search conversations', 'botisst-ai-chat-assistant' ) } value={ search } onChange={ ( e ) => setSearch( e.target.value ) } />
@@ -423,8 +427,8 @@ function WorkspaceApp( { boot } ) {
 								<IconButton icon="admin-page" label={ __( 'Attach WordPress content', 'botisst-ai-chat-assistant' ) } onClick={ () => setModal( 'attach' ) } />
 								<IconButton icon="database" label={ __( 'Use website knowledge base', 'botisst-ai-chat-assistant' ) } active={ kbOn } onClick={ () => setKbOn( ! kbOn ) } />
 								<IconButton icon="screenoptions" label={ __( 'Productivity tools', 'botisst-ai-chat-assistant' ) } onClick={ () => setModal( { type: 'tool', tool: null } ) } />
-								<select className="baca-input" style={ { width: 'auto', maxWidth: 190, minHeight: 28, padding: '0 6px' } } aria-label={ __( 'Model', 'botisst-ai-chat-assistant' ) } value={ `${ sel.provider }|${ sel.model }` } onChange={ ( e ) => { const [ p, m ] = e.target.value.split( '|' ); setSel( { provider: p, model: m } ); } }>
-									{ boot.providers.filter( ( p ) => p.configured ).flatMap( ( p ) => ( boot.models[ p.id ] || [] ).filter( ( m ) => m.text ).map( ( m ) => <option key={ p.id + m.id } value={ `${ p.id }|${ m.id }` }>{ p.label }: { m.name || m.id }</option> ) ) }
+								<select className="baca-input baca-composer__model" aria-label={ __( 'Model', 'botisst-ai-chat-assistant' ) } value={ `${ sel.provider }|${ sel.model }` } onChange={ ( e ) => { const [ p, m ] = e.target.value.split( '|' ); setSel( { provider: p, model: m } ); } }>
+									{ boot.providers.filter( ( p ) => p.configured ).flatMap( ( p ) => ( boot.models[ p.id ] || [] ).filter( ( m ) => m.text ).map( ( m ) => <option key={ `${ p.id }|${ m.id }` } value={ `${ p.id }|${ m.id }` }>{ m.name || m.id }</option> ) ) }
 								</select>
 							</>
 						}
@@ -433,7 +437,7 @@ function WorkspaceApp( { boot } ) {
 				</main>
 
 				{ details && (
-					<aside className="baca-ws__details" aria-label={ __( 'Details', 'botisst-ai-chat-assistant' ) }>
+					<aside id="baca-ws-details" className="baca-ws__details" aria-label={ __( 'Details', 'botisst-ai-chat-assistant' ) } tabIndex={ 0 }>
 						<div className="baca-section">
 							<h2 className="baca-panel-title">{ __( 'Conversation', 'botisst-ai-chat-assistant' ) }</h2>
 							<dl className="baca-stats">
@@ -473,7 +477,7 @@ function WorkspaceApp( { boot } ) {
 				<dl className="baca-stats">
 					<div><dt>{ __( 'New chat', 'botisst-ai-chat-assistant' ) }</dt><dd>Ctrl/⌘ + Shift + O</dd></div>
 					<div><dt>{ __( 'Search conversations', 'botisst-ai-chat-assistant' ) }</dt><dd>Ctrl/⌘ + K</dd></div>
-					<div><dt>{ __( 'Toggle sidebar', 'botisst-ai-chat-assistant' ) }</dt><dd>Ctrl/⌘ + B</dd></div>
+					<div><dt>{ __( 'Toggle conversations', 'botisst-ai-chat-assistant' ) }</dt><dd>Ctrl/⌘ + B</dd></div>
 					<div><dt>{ __( 'Send message', 'botisst-ai-chat-assistant' ) }</dt><dd>Enter</dd></div>
 					<div><dt>{ __( 'New line', 'botisst-ai-chat-assistant' ) }</dt><dd>Shift + Enter</dd></div>
 					<div><dt>{ __( 'This help', 'botisst-ai-chat-assistant' ) }</dt><dd>Ctrl/⌘ + /</dd></div>

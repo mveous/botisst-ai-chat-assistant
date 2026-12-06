@@ -11,7 +11,7 @@ import { applyImage } from './editor';
  */
 export default function CopilotImages( { boot, cfg, getContext, textSel, panelProps } ) {
 	const imageModels = useMemo(
-		() => boot.providers.filter( ( p ) => p.configured ).flatMap( ( p ) => ( boot.models[ p.id ] || [] ).filter( ( m ) => m.image ).map( ( m ) => ( { ...m, provider: p.id, label: `${ p.label }: ${ m.name || m.id }` } ) ) ),
+		() => boot.providers.filter( ( p ) => p.configured ).flatMap( ( p ) => ( boot.models[ p.id ] || [] ).filter( ( m ) => m.image ).map( ( m ) => ( { ...m, provider: p.id } ) ) ),
 		[ boot ]
 	);
 	const [ key, setKey ] = useState( () => {
@@ -104,7 +104,7 @@ export default function CopilotImages( { boot, cfg, getContext, textSel, panelPr
 
 	return (
 		<PanelBody title={ __( 'AI Images', 'botisst-ai-chat-assistant' ) } { ...panelProps }>
-			<SelectControl __nextHasNoMarginBottom label={ __( 'Image model', 'botisst-ai-chat-assistant' ) } value={ key } options={ imageModels.map( ( m ) => ( { value: `${ m.provider }|${ m.id }`, label: m.label } ) ) } onChange={ setKey } />
+			<SelectControl __nextHasNoMarginBottom label={ __( 'Image model', 'botisst-ai-chat-assistant' ) } value={ key } options={ imageModels.map( ( m ) => ( { value: `${ m.provider }|${ m.id }`, label: m.name || m.id } ) ) } onChange={ setKey } />
 			<div className="baca-cp-btnrow">
 				<Button size="small" variant="secondary" onClick={ () => fromText( 'selection' ) }>{ __( 'From selected text', 'botisst-ai-chat-assistant' ) }</Button>
 				<Button size="small" variant="secondary" onClick={ () => fromText( 'article' ) }>{ __( 'From article', 'botisst-ai-chat-assistant' ) }</Button>

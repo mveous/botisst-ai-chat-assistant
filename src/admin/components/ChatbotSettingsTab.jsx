@@ -1,6 +1,7 @@
 import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
+import ChatPreviewTab from './ChatPreviewTab';
 
 const PROVIDER_LABELS = {
 	openai: __( 'OpenAI', 'botisst-ai-chat-assistant' ),
@@ -9,14 +10,12 @@ const PROVIDER_LABELS = {
 
 const SUB_TABS = [
 	{ id: 'general', label: __( 'General', 'botisst-ai-chat-assistant' ) },
-	{ id: 'advanced', label: __( 'Advance', 'botisst-ai-chat-assistant' ) },
-	{ id: 'style', label: __( 'Style', 'botisst-ai-chat-assistant' ) },
-	
+	{ id: 'advanced', label: __( 'Advanced', 'botisst-ai-chat-assistant' ) },
 ];
 
-export default function ChatbotSettingsTab( { settings, onSave, showNotice } ) {
+export default function ChatbotSettingsTab( { settings, onSave, showNotice, appearanceOnly } ) {
 	const botSettings = settings?.chatbot || {};
-	const [ activeSubTab, setActiveSubTab ] = useState( 'general' );
+	const [ activeSubTab, setActiveSubTab ] = useState( appearanceOnly ? 'style' : 'general' );
 	const [ saving, setSaving ] = useState( false );
 
 	const getInitialFormData = () => ( {
@@ -35,6 +34,10 @@ export default function ChatbotSettingsTab( { settings, onSave, showNotice } ) {
 		pre_questions_border_radius: botSettings.pre_questions_border_radius || 'rounded',
 		bot_avatar: botSettings.bot_avatar || '',
 		bubble_style: botSettings.bubble_style || 'rounded',
+		widget_text: {
+			launcher_text: settings?.display?.launcher_text || '',
+			placeholder_text: settings?.display?.placeholder_text || '',
+		},
 
 		save_chat: botSettings.save_chat ?? false,
 		ask_email: botSettings.ask_email ?? false,
@@ -75,12 +78,18 @@ export default function ChatbotSettingsTab( { settings, onSave, showNotice } ) {
 		e.preventDefault();
 		setSaving( true );
 		try {
+			const { widget_text, ...chatbotFields } = formData;
+			const chatbot = Object.fromEntries( Object.entries( chatbotFields ).filter( ( [ name, value ] ) => value !== baseline[ name ] ) );
+			const widgetText = Object.fromEntries( Object.entries( widget_text ).filter( ( [ name, value ] ) => value !== baseline.widget_text[ name ] ) );
 			await apiFetch( {
 				path: '/baca/v1/save-bot-settings',
 				method: 'POST',
-				data: formData,
+				data: appearanceOnly ? { ...chatbot, widget_text: widgetText } : chatbot,
 			} );
-			onSave( { chatbot: { ...botSettings, ...formData } } );
+			onSave( {
+				chatbot: { ...botSettings, ...chatbot },
+				...( appearanceOnly && { display: { ...settings.display, ...widgetText } } ),
+			} );
 			setBaseline( formData );
 			showNotice( __( 'Bot settings saved successfully!', 'botisst-ai-chat-assistant' ) );
 		} catch ( error ) {
@@ -113,8 +122,8 @@ export default function ChatbotSettingsTab( { settings, onSave, showNotice } ) {
 	);
 
 	return (
-		<div className="baca-bot-settings">
-			<nav className="baca-kb-subnav" role="tablist" aria-label={ __( 'Chatbot settings sections', 'botisst-ai-chat-assistant' ) }>
+		<div className={ `baca-bot-settings${ appearanceOnly ? ' baca-appearance-layout' : '' }` }>
+			{ ! appearanceOnly && <nav className="baca-kb-subnav" role="tablist" aria-label={ __( 'Chatbot settings sections', 'botisst-ai-chat-assistant' ) }>
 				{ SUB_TABS.map( ( tab ) => (
 					<button
 						key={ tab.id }
@@ -127,8 +136,8 @@ export default function ChatbotSettingsTab( { settings, onSave, showNotice } ) {
 						{ tab.label }
 					</button>
 				) ) }
-			</nav>
-			<form onSubmit={ handleSubmit }>
+			</nav> }
+			<form onSubmit={ handleSubmit } data-baca-unsaved={ isDirty || undefined }>
 				<div className={ `baca-bot-panel ${ activeSubTab === 'general' ? '' : 'baca-kb-panel--hidden' }` }>
 					<section className="baca-bot-section">
 					<h2 className="baca-bot-section__title">
@@ -321,82 +330,6 @@ export default function ChatbotSettingsTab( { settings, onSave, showNotice } ) {
 							</div>
 						</section>
 
-						<section className="baca-bot-section">
-							<h2 className="baca-bot-section__title">
-								{ __( 'Suggested Questions Styling', 'botisst-ai-chat-assistant' ) }
-							</h2>
-							<div className="baca-bot-grid">
-								<div className="baca-bot-col">
-									<div className="baca-bot-field">
-										<label htmlFor="pre_questions_bg_color">
-											{ __( 'Background Color', 'botisst-ai-chat-assistant' ) }
-										</label>
-										<div className="baca-bot-color-field">
-											<input
-												type="color"
-												id="pre_questions_bg_color"
-												className="baca-bot-color-picker"
-												value={ formData.pre_questions_bg_color }
-												onChange={ ( e ) => handleChange( 'pre_questions_bg_color', e.target.value ) }
-											/>
-											<span className="baca-bot-color-value">{ formData.pre_questions_bg_color }</span>
-										</div>
-									</div>
-
-									<div className="baca-bot-field">
-										<label htmlFor="pre_questions_text_color">
-											{ __( 'Text Color', 'botisst-ai-chat-assistant' ) }
-										</label>
-										<div className="baca-bot-color-field">
-											<input
-												type="color"
-												id="pre_questions_text_color"
-												className="baca-bot-color-picker"
-												value={ formData.pre_questions_text_color }
-												onChange={ ( e ) => handleChange( 'pre_questions_text_color', e.target.value ) }
-											/>
-											<span className="baca-bot-color-value">{ formData.pre_questions_text_color }</span>
-										</div>
-									</div>
-								</div>
-
-								<div className="baca-bot-col">
-									<div className="baca-bot-field">
-										<label htmlFor="pre_questions_border_color">
-											{ __( 'Border Color', 'botisst-ai-chat-assistant' ) }
-										</label>
-										<div className="baca-bot-color-field">
-											<input
-												type="color"
-												id="pre_questions_border_color"
-												className="baca-bot-color-picker"
-												value={ formData.pre_questions_border_color }
-												onChange={ ( e ) => handleChange( 'pre_questions_border_color', e.target.value ) }
-											/>
-											<span className="baca-bot-color-value">{ formData.pre_questions_border_color }</span>
-										</div>
-									</div>
-
-									<div className="baca-bot-field">
-										<label htmlFor="pre_questions_border_radius">
-											{ __( 'Border Radius Style', 'botisst-ai-chat-assistant' ) }
-										</label>
-										<select
-											id="pre_questions_border_radius"
-											className="baca-bot-select"
-											value={ formData.pre_questions_border_radius }
-											onChange={ ( e ) => handleChange( 'pre_questions_border_radius', e.target.value ) }
-										>
-											<option value="rounded">
-												{ __( 'Rounded (Default)', 'botisst-ai-chat-assistant' ) }
-											</option>
-											<option value="square">{ __( 'Square', 'botisst-ai-chat-assistant' ) }</option>
-											<option value="pill">{ __( 'Pill', 'botisst-ai-chat-assistant' ) }</option>
-										</select>
-									</div>
-								</div>
-							</div>
-						</section>
 					</>
 				) }
 				</div>
@@ -486,6 +419,98 @@ export default function ChatbotSettingsTab( { settings, onSave, showNotice } ) {
 							</div>
 						</section>
 					</div>
+					{ formData.enable_pre_questions && (
+					<section className="baca-bot-section">
+						<h2 className="baca-bot-section__title">
+							{ __( 'Suggested Questions Styling', 'botisst-ai-chat-assistant' ) }
+						</h2>
+						<div className="baca-bot-grid">
+							<div className="baca-bot-col">
+								<div className="baca-bot-field">
+									<label htmlFor="pre_questions_bg_color">
+										{ __( 'Background Color', 'botisst-ai-chat-assistant' ) }
+									</label>
+									<div className="baca-bot-color-field">
+										<input
+											type="color"
+											id="pre_questions_bg_color"
+											className="baca-bot-color-picker"
+											value={ formData.pre_questions_bg_color }
+											onChange={ ( e ) => handleChange( 'pre_questions_bg_color', e.target.value ) }
+										/>
+										<span className="baca-bot-color-value">{ formData.pre_questions_bg_color }</span>
+									</div>
+								</div>
+
+								<div className="baca-bot-field">
+									<label htmlFor="pre_questions_text_color">
+										{ __( 'Text Color', 'botisst-ai-chat-assistant' ) }
+									</label>
+									<div className="baca-bot-color-field">
+										<input
+											type="color"
+											id="pre_questions_text_color"
+											className="baca-bot-color-picker"
+											value={ formData.pre_questions_text_color }
+											onChange={ ( e ) => handleChange( 'pre_questions_text_color', e.target.value ) }
+										/>
+										<span className="baca-bot-color-value">{ formData.pre_questions_text_color }</span>
+									</div>
+								</div>
+							</div>
+
+							<div className="baca-bot-col">
+								<div className="baca-bot-field">
+									<label htmlFor="pre_questions_border_color">
+										{ __( 'Border Color', 'botisst-ai-chat-assistant' ) }
+									</label>
+									<div className="baca-bot-color-field">
+										<input
+											type="color"
+											id="pre_questions_border_color"
+											className="baca-bot-color-picker"
+											value={ formData.pre_questions_border_color }
+											onChange={ ( e ) => handleChange( 'pre_questions_border_color', e.target.value ) }
+										/>
+										<span className="baca-bot-color-value">{ formData.pre_questions_border_color }</span>
+									</div>
+								</div>
+
+								<div className="baca-bot-field">
+									<label htmlFor="pre_questions_border_radius">
+										{ __( 'Border Radius Style', 'botisst-ai-chat-assistant' ) }
+									</label>
+									<select
+										id="pre_questions_border_radius"
+										className="baca-bot-select"
+										value={ formData.pre_questions_border_radius }
+										onChange={ ( e ) => handleChange( 'pre_questions_border_radius', e.target.value ) }
+									>
+										<option value="rounded">
+											{ __( 'Rounded (Default)', 'botisst-ai-chat-assistant' ) }
+										</option>
+										<option value="square">{ __( 'Square', 'botisst-ai-chat-assistant' ) }</option>
+										<option value="pill">{ __( 'Pill', 'botisst-ai-chat-assistant' ) }</option>
+									</select>
+								</div>
+							</div>
+						</div>
+					</section>
+					) }
+					<section className="baca-bot-section">
+						<h2 className="baca-bot-section__title">{ __( 'Widget text', 'botisst-ai-chat-assistant' ) }</h2>
+						<div className="baca-bot-grid">
+							{ [
+								[ 'launcher_text', __( 'Chat button text', 'botisst-ai-chat-assistant' ), __( 'How can we help?', 'botisst-ai-chat-assistant' ) ],
+								[ 'placeholder_text', __( 'Message placeholder', 'botisst-ai-chat-assistant' ), __( 'Type a message…', 'botisst-ai-chat-assistant' ) ],
+							].map( ( [ key, label, placeholder ] ) => (
+								<div className="baca-bot-field" key={ key }>
+									<label htmlFor={ key }>{ label }</label>
+									<input className="baca-bot-input" id={ key } value={ formData.widget_text[ key ] } placeholder={ placeholder } onChange={ ( e ) => handleChange( 'widget_text', { ...formData.widget_text, [ key ]: e.target.value } ) } />
+								</div>
+							) ) }
+						</div>
+					</section>
 				</div>
 				<footer className="baca-bot-footer">
 					<button type="submit" className="baca-btn baca-btn-primary" disabled={ saving || ! isDirty }>
@@ -495,6 +520,11 @@ export default function ChatbotSettingsTab( { settings, onSave, showNotice } ) {
 					</button>
 				</footer>
 			</form>
+			{ appearanceOnly && (
+				<aside className="baca-appearance-preview" aria-label={ __( 'Widget preview', 'botisst-ai-chat-assistant' ) }>
+					<ChatPreviewTab settings={ { ...settings, chatbot: { ...botSettings, ...formData }, display: { ...settings.display, ...formData.widget_text } } } compact />
+				</aside>
+			) }
 		</div>
 	);
 }

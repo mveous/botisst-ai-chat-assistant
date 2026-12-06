@@ -56,9 +56,13 @@ class BACA_AI_Loader {
 
 		// Priority 20 so the top-level "Botisst" menu (priority 10) exists first.
 		add_action( 'admin_menu', [ __CLASS__, 'register_menu' ], 20 );
+		add_action( 'admin_enqueue_scripts', [ __CLASS__, 'enqueue_navigation' ] );
 		add_action( 'admin_enqueue_scripts', [ __CLASS__, 'enqueue_module_assets' ] );
 		add_action( 'enqueue_block_editor_assets', [ __CLASS__, 'enqueue_copilot' ] );
 		add_filter( 'admin_body_class', [ __CLASS__, 'body_class' ] );
+		add_action( 'admin_notices', [ __CLASS__, 'begin_external_notices' ], PHP_INT_MIN );
+		add_action( 'all_admin_notices', [ __CLASS__, 'end_external_notices' ], PHP_INT_MAX );
+		add_filter( 'parent_file', [ __CLASS__, 'hide_internal_submenus' ] );
 	}
 
 	/**
@@ -98,10 +102,30 @@ class BACA_AI_Loader {
 	}
 
 	/**
-	 * Register the Botisst submenu structure.
-	 *
-	 * Order: Dashboard, AI Chatbot, AI Toolkit, AI Usage, Conversations.
-	 * `admin.php?page=baca` keeps working exactly as before.
+	 * Whether WordPress is rendering a Botisst admin page.
+	 */
+	public static function is_admin_screen() {
+		$screen = get_current_screen();
+		return $screen && isset( self::$screens[ $screen->id ] );
+	}
+
+	/**
+	 * Keep WordPress notice callbacks running without displaying their output on Botisst pages.
+	 */
+	public static function begin_external_notices() {
+		if ( self::is_admin_screen() && ! is_network_admin() && ! is_user_admin() ) {
+			echo '<div class="baca-external-notices" hidden>';
+		}
+	}
+
+	public static function end_external_notices() {
+		if ( self::is_admin_screen() && ! is_network_admin() && ! is_user_admin() ) {
+			echo '</div>';
+		}
+	}
+
+	/**
+	 * Register Botisst admin routes before WordPress checks page access.
 	 *
 	 * @return void
 	 */
@@ -115,9 +139,9 @@ class BACA_AI_Loader {
 
 		$items = [];
 		// Dashboard (slug 'baca' keeps the original URL).
-		$items[] = [ 'baca', __( 'Dashboard', $td ), 'manage_options', 'dashboard', [ 'tab' => '' ], true ];
+		$items[] = [ 'baca', __( 'Botisst', $td ), 'manage_options', 'dashboard', [ 'tab' => 'api-keys' ] ];
 		if ( BACA_AI_Settings::module_enabled( 'chatbot' ) ) {
-			$items[] = [ 'baca-chatbot', __( 'AI Chatbot', $td ), 'manage_options', 'dashboard', [ 'tab' => 'chatbot-settings' ], true ];
+			$items[] = [ 'baca-chatbot', __( 'AI Chatbot', $td ), 'manage_options', 'dashboard', [ 'tab' => 'chatbot-settings' ] ];
 		}
 		foreach ( [
 			'playground' => __( 'Playground', $td ),
@@ -136,11 +160,11 @@ class BACA_AI_Loader {
 			$requested = isset( $_GET['tool'] ) && is_string( $_GET['tool'] ) ? sanitize_key( wp_unslash( $_GET['tool'] ) ) : '';
 			$module    = isset( self::$toolkit_tabs[ $requested ] ) ? $requested : array_key_first( self::$toolkit_tabs );
 			$tab       = 'settings' === $module ? 'ai-toolkit' : '';
-			$items[]   = [ 'baca-ai-toolkit', __( 'AI Toolkit', $td ), $tab ? 'manage_options' : 'read', $tab ? 'dashboard' : 'module', [ 'module' => $module, 'tab' => $tab ], true ];
+			$items[]   = [ 'baca-ai-toolkit', __( 'AI Toolkit', $td ), $tab ? 'manage_options' : 'read', $tab ? 'dashboard' : 'module', [ 'module' => $module, 'tab' => $tab ] ];
 		}
-		$items[] = [ 'baca-ai-usage', __( 'AI Usage', $td ), 'manage_options', 'dashboard', [ 'tab' => 'ai-usage' ], true ];
+		$items[] = [ 'baca-ai-usage', __( 'AI Usage', $td ), 'manage_options', 'dashboard', [ 'tab' => 'ai-usage' ] ];
 		if ( $save ) {
-			$items[] = [ 'baca-conversations', __( 'Conversations', $td ), 'manage_options', 'dashboard', [ 'tab' => 'chat-sessions' ], true ];
+			$items[] = [ 'baca-conversations', __( 'Conversations', $td ), 'manage_options', 'dashboard', [ 'tab' => 'chat-sessions' ] ];
 		}
 
 		foreach ( $items as $item ) {
@@ -156,7 +180,15 @@ class BACA_AI_Loader {
 			}
 		}
 		// The top-level hook also renders the dashboard.
-		self::$screens['toplevel_page_baca'] = [ 'type' => 'dashboard', 'tab' => '', 'slug' => 'baca' ];
+		self::$screens['toplevel_page_baca'] = [ 'type' => 'dashboard', 'tab' => 'api-keys', 'slug' => 'baca' ];
+
+		if ( self::setup_is_pending() ) {
+			$setup = __( 'Setup', $td );
+			$hook  = add_submenu_page( 'baca', $setup . ' ‹ Botisst', $setup, 'manage_options', 'baca-setup', [ 'BACA_Chat_Assistant', 'render_dashboard_proxy' ] );
+			if ( $hook ) {
+				add_action( 'load-' . $hook, [ __CLASS__, 'open_setup_wizard' ] );
+			}
+		}
 
 		// Resolve old bookmarks before WordPress checks access to the requested menu page.
 		if ( 'admin.php' === $GLOBALS['pagenow'] ) {
@@ -182,8 +214,129 @@ class BACA_AI_Loader {
 		}
 	}
 
+	private static function setup_is_pending() {
+		return 'pending' === get_option( 'baca_setup_wizard_status', 'pending' );
+	}
+
+	/**
+	 * Open the existing wizard from the first-run WordPress menu link.
+	 */
+	public static function open_setup_wizard() {
+		wp_safe_redirect( admin_url( 'admin.php?page=baca&baca_open_wizard=true' ) );
+		exit;
+	}
+
+	/**
+	 * Hide internal routes after WordPress has resolved the screen and checked access.
+	 *
+	 * @param string $parent_file Current WordPress menu parent.
+	 * @return string
+	 */
+	public static function hide_internal_submenus( $parent_file ) {
+		foreach ( self::$screens as $cfg ) {
+			if ( 'baca' !== $cfg['slug'] ) {
+				remove_submenu_page( 'baca', $cfg['slug'] );
+			}
+		}
+		if ( ! self::setup_is_pending() ) {
+			remove_submenu_page( 'baca', 'baca-setup' );
+			remove_submenu_page( 'baca', 'baca' );
+		}
+		return $parent_file;
+	}
+
 	private static function toolkit_url( $module ) {
 		return add_query_arg( [ 'page' => 'baca-ai-toolkit', 'tool' => $module ], admin_url( 'admin.php' ) );
+	}
+
+	/**
+	 * Render the shared navigation around a Botisst admin page.
+	 *
+	 * @param callable $render_content Renders the current page's content.
+	 */
+	public static function render_admin_layout( $render_content ) {
+		$screen = get_current_screen();
+		$cfg    = $screen ? ( self::$screens[ $screen->id ] ?? [] ) : [];
+		$active = 'module' === ( $cfg['type'] ?? '' ) ? 'ai-toolkit' : ( $cfg['tab'] ?? 'api-keys' );
+		?>
+		<div class="baca-admin-layout is-navigation-collapsed">
+			<?php self::render_admin_navigation( $active ); ?>
+			<div class="baca-admin-layout__content">
+				<?php $render_content(); ?>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render navigation for the plugin pages available to the current user.
+	 *
+	 * @param string $active Active page identifier.
+	 */
+	private static function render_admin_navigation( $active ) {
+		$items     = [];
+		$can_admin = current_user_can( 'manage_options' );
+		if ( $can_admin ) {
+			$items['api-keys'] = [ __( 'API Keys', 'botisst-ai-chat-assistant' ), 'rest-api', admin_url( 'admin.php?page=baca#api-keys' ) ];
+			if ( BACA_AI_Settings::module_enabled( 'chatbot' ) ) {
+				$items['chatbot-settings'] = [ __( 'AI Chatbot', 'botisst-ai-chat-assistant' ), 'format-chat', admin_url( 'admin.php?page=baca-chatbot' ) ];
+			}
+		}
+		if ( self::$toolkit_tabs ) {
+			$items['ai-toolkit'] = [ __( 'AI Toolkit', 'botisst-ai-chat-assistant' ), 'admin-tools', admin_url( 'admin.php?page=baca-ai-toolkit' ) ];
+		}
+		if ( $can_admin ) {
+			$items['knowledge-base'] = [ __( 'Knowledge Base', 'botisst-ai-chat-assistant' ), 'database', admin_url( 'admin.php?page=baca#knowledge-base' ) ];
+			$items['ai-usage']       = [ __( 'AI Usage', 'botisst-ai-chat-assistant' ), 'chart-bar', admin_url( 'admin.php?page=baca-ai-usage' ) ];
+			$items['chat-sessions']  = [ __( 'Visitor Conversations', 'botisst-ai-chat-assistant' ), 'admin-comments', admin_url( 'admin.php?page=baca-conversations' ) ];
+			$settings = BACA_Settings_Handler::baca_get_all_settings();
+		}
+		?>
+		<aside class="baca-admin-sidebar">
+			<div class="baca-admin-sidebar__inner">
+				<div class="baca-admin-sidebar__header">
+					<div class="baca-admin-brand">
+						<span class="dashicons dashicons-format-chat" aria-hidden="true"></span>
+						<?php esc_html_e( 'Botisst', 'botisst-ai-chat-assistant' ); ?>
+					</div>
+					<button class="baca-admin-rail-toggle" type="button" aria-expanded="false" aria-controls="baca-admin-menu"
+						aria-label="<?php esc_attr_e( 'Expand Botisst navigation', 'botisst-ai-chat-assistant' ); ?>"
+						title="<?php esc_attr_e( 'Expand Botisst navigation', 'botisst-ai-chat-assistant' ); ?>"
+						data-label-expand="<?php esc_attr_e( 'Expand Botisst navigation', 'botisst-ai-chat-assistant' ); ?>"
+						data-label-collapse="<?php esc_attr_e( 'Collapse Botisst navigation', 'botisst-ai-chat-assistant' ); ?>">
+						<span class="dashicons dashicons-arrow-right-alt2" aria-hidden="true"></span>
+					</button>
+				</div>
+				<button class="baca-admin-menu-toggle" type="button" aria-expanded="false" aria-controls="baca-admin-menu">
+					<?php esc_html_e( 'Botisst menu', 'botisst-ai-chat-assistant' ); ?>
+					<span class="dashicons dashicons-arrow-down-alt2" aria-hidden="true"></span>
+				</button>
+				<nav class="baca-admin-menu" id="baca-admin-menu" aria-label="<?php esc_attr_e( 'Botisst navigation', 'botisst-ai-chat-assistant' ); ?>">
+					<?php foreach ( $items as $id => list( $label, $icon, $url ) ) : ?>
+						<a class="baca-admin-menu__link" data-baca-section="<?php echo esc_attr( $id ); ?>" href="<?php echo esc_url( $url ); ?>"
+							title="<?php echo esc_attr( $label ); ?>"
+							<?php if ( $id === $active ) : ?>aria-current="page"<?php endif; ?>
+							<?php if ( 'chat-sessions' === $id && empty( $settings['chatbot']['save_chat'] ) ) : ?>hidden<?php endif; ?>>
+							<span class="dashicons dashicons-<?php echo esc_attr( $icon ); ?>" aria-hidden="true"></span>
+							<span class="baca-admin-menu__label"><?php echo esc_html( $label ); ?></span>
+						</a>
+					<?php endforeach; ?>
+				</nav>
+			</div>
+		</aside>
+		<?php
+	}
+
+	/**
+	 * Load navigation behavior on Botisst admin pages.
+	 *
+	 * @param string $hook Current admin page hook.
+	 */
+	public static function enqueue_navigation( $hook ) {
+		if ( isset( self::$screens[ $hook ] ) ) {
+			$path = 'admin/baca-admin-navigation.js';
+			wp_enqueue_script( 'baca-admin-navigation', BACA_URL . $path, [], (string) filemtime( BACA_PATH . $path ), true );
+		}
 	}
 
 	/**
@@ -201,31 +354,30 @@ class BACA_AI_Loader {
 		if ( ! ( $is_settings ? current_user_can( 'manage_options' ) : BACA_AI_Settings::user_can( $cfg['module'] ) ) ) {
 			wp_die( esc_html__( 'You are not allowed to access this page.', 'botisst-ai-chat-assistant' ), 403 );
 		}
-		?>
-		<div class="baca-toolkit-screen<?php echo $is_settings ? ' baca-toolkit-screen--settings' : ''; ?>">
-			<header class="baca-toolkit-header">
-				<a class="baca-toolkit-brand" href="<?php echo esc_url( admin_url( 'admin.php?page=baca' ) ); ?>" aria-label="<?php esc_attr_e( 'Botisst dashboard', 'botisst-ai-chat-assistant' ); ?>">
-					<span class="dashicons dashicons-format-chat" aria-hidden="true"></span>
-					<?php esc_html_e( 'Botisst', 'botisst-ai-chat-assistant' ); ?>
-				</a>
-				<nav class="baca-toolkit-tabs" aria-label="<?php esc_attr_e( 'AI Toolkit tools', 'botisst-ai-chat-assistant' ); ?>">
+		self::render_admin_layout( static function () use ( $cfg, $is_settings ) {
+			?>
+			<div class="baca-toolkit-screen">
+				<nav class="baca-section-nav baca-toolkit-tabs" aria-label="<?php esc_attr_e( 'AI Toolkit tools', 'botisst-ai-chat-assistant' ); ?>">
 					<?php foreach ( self::$toolkit_tabs as $module => $label ) : ?>
 						<a href="<?php echo esc_url( self::toolkit_url( $module ) ); ?>"<?php if ( $cfg['module'] === $module ) : ?> aria-current="page"<?php endif; ?>>
 							<?php echo esc_html( $label ); ?>
 						</a>
 					<?php endforeach; ?>
 				</nav>
-			</header>
-			<?php if ( $is_settings ) : ?>
-				<?php BACA_Chat_Assistant::render_dashboard_proxy(); ?>
-			<?php else : ?>
-				<div id="baca-ai-root" data-module="<?php echo esc_attr( $cfg['module'] ); ?>"></div>
+				<?php if ( $is_settings ) : ?>
+					<?php require BACA_PATH . 'admin/baca-dashboard/baca-dashboard.php'; ?>
+				<?php else : ?>
+					<div id="baca-ai-root" data-module="<?php echo esc_attr( $cfg['module'] ); ?>"></div>
+					<?php if ( current_user_can( 'manage_options' ) && 'completed' !== get_option( 'baca_setup_wizard_status' ) ) : ?>
+						<div id="baca-wizard-standalone-root"></div>
+					<?php endif; ?>
+				<?php endif; ?>
+			</div>
+			<?php if ( ! $is_settings ) : ?>
+				<noscript><div class="notice notice-error"><p><?php esc_html_e( 'Botisst requires JavaScript to be enabled in your browser.', 'botisst-ai-chat-assistant' ); ?></p></div></noscript>
 			<?php endif; ?>
-		</div>
-		<?php if ( ! $is_settings ) : ?>
-			<noscript><div class="notice notice-error"><p><?php esc_html_e( 'Botisst requires JavaScript to be enabled in your browser.', 'botisst-ai-chat-assistant' ); ?></p></div></noscript>
-		<?php endif; ?>
-		<?php
+			<?php
+		} );
 	}
 
 	/**
@@ -238,6 +390,7 @@ class BACA_AI_Loader {
 	public static function body_class( $classes ) {
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 		if ( $screen && isset( self::$screens[ $screen->id ] ) ) {
+			$classes .= ' baca-plugin-admin';
 			if ( 'dashboard' === self::$screens[ $screen->id ]['type'] ) {
 				$classes .= ' toplevel_page_baca';
 			} else {

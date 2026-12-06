@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import AdminPageHeader from '../../admin/components/AdminPageHeader';
 import { request, fileToBase64 } from '../shared/api';
 import { copyText } from '../shared/markdown';
 import {
@@ -73,18 +74,23 @@ function Studio( { boot } ) {
 	const [ results, setResults ] = useState( [] );
 	const [ pending, setPending ] = useState( 0 );
 	const [ history, setHistory ] = useState( { items: [], total: 0, pages: 0, loading: true } );
-	const [ filters, setFilters ] = useState( { provider: '', model: '', from: '', to: '', favorite: false, saved: false } );
+	const [ filters, setFilters ] = useState( { search: '', provider: '', model: '', from: '', to: '', favorite: false, saved: false } );
 	const [ page, setPage ] = useState( 1 );
+	const [ historyRevision, setHistoryRevision ] = useState( 0 );
 	const [ view, setView ] = useState( null );
 	const [ saving, setSaving ] = useState( null );
 	const [ editing, setEditing ] = useState( null );
 	const [ delItem, setDelItem ] = useState( null );
 	const [ styleEditor, setStyleEditor ] = useState( false );
 	const abortRef = useRef( null );
+	const historyRequest = useRef( null );
 	const refInput = useRef();
 
 	const meta = useMemo( () => ( boot.models[ sel.provider ] || [] ).find( ( m ) => m.id === sel.model ), [ boot, sel ] );
 	const caps = meta?.image_caps;
+	const hasOutputOptions = caps && ( caps.qualities.length > 0 || caps.formats.length > 1 || caps.transparent || caps.seed );
+	const historyFiltered = Object.values( filters ).some( Boolean );
+	const refreshHistory = () => setHistoryRevision( ( revision ) => revision + 1 );
 
 	// Reset model-specific options when the model changes.
 	useEffect( () => {
@@ -108,18 +114,31 @@ function Studio( { boot } ) {
 	}, [] );
 
 	const loadHistory = useCallback( async () => {
+		historyRequest.current?.abort();
+		const controller = new AbortController();
+		historyRequest.current = controller;
 		try {
-			const r = await request( 'ai/images/history', { query: { ...filters, favorite: filters.favorite ? 1 : '', saved: filters.saved ? 1 : '', page, per_page: 24 } } );
-			setHistory( { ...r, loading: false } );
+			const r = await request( 'ai/images/history', {
+				query: { ...filters, search: filters.search.trim(), favorite: filters.favorite ? 1 : '', saved: filters.saved ? 1 : '', page, per_page: 24 },
+				signal: controller.signal,
+			} );
+			if ( ! controller.signal.aborted ) {
+				setHistory( { ...r, loading: false } );
+			}
 		} catch ( e ) {
-			setHistory( ( h ) => ( { ...h, loading: false } ) );
-			notify( e.message, 'error' );
+			if ( ! controller.signal.aborted ) {
+				setHistory( ( h ) => ( { ...h, loading: false } ) );
+				notify( e.message, 'error' );
+			}
 		}
 	}, [ filters, page, notify ] );
 	useEffect( () => {
 		const t = setTimeout( loadHistory, 250 );
-		return () => clearTimeout( t );
-	}, [ loadHistory ] );
+		return () => {
+			clearTimeout( t );
+			historyRequest.current?.abort();
+		};
+	}, [ loadHistory, historyRevision ] );
 
 	const generate = async ( override ) => {
 		const body = override || {
@@ -148,7 +167,7 @@ function Studio( { boot } ) {
 			const r = await request( 'ai/images/generate', { method: 'POST', data: body, signal: controller.signal } );
 			setResults( ( list ) => [ ...r.items, ...list ] );
 			setPage( 1 );
-			loadHistory();
+			refreshHistory();
 			notify( __( 'Image generated.', 'botisst-ai-chat-assistant' ) );
 			return r;
 		} catch ( e ) {
@@ -209,7 +228,7 @@ function Studio( { boot } ) {
 		setResults( ( l ) => l.filter( ( i ) => i.id !== item.id ) );
 		setView( null );
 		setDelItem( null );
-		loadHistory();
+		refreshHistory();
 		notify( item.attachment_id ? __( 'History entry deleted. The Media Library image was kept.', 'botisst-ai-chat-assistant' ) : __( 'Image deleted.', 'botisst-ai-chat-assistant' ) );
 	};
 
@@ -258,9 +277,10 @@ function Studio( { boot } ) {
 
 	return (
 		<div className="baca-ai-root">
-			<div className="baca-appbar">
-				<h1><span className="dashicons dashicons-format-image" aria-hidden="true" />{ __( 'AI Image Generator', 'botisst-ai-chat-assistant' ) }</h1>
-			</div>
+			<AdminPageHeader
+				title={ __( 'AI Image Generator', 'botisst-ai-chat-assistant' ) }
+				description={ __( 'Generate images and review results from your image history.', 'botisst-ai-chat-assistant' ) }
+			/>
 			<div className="baca-img">
 				<aside className="baca-side baca-img__side" aria-label={ __( 'Image settings', 'botisst-ai-chat-assistant' ) }>
 					<div className="baca-section">
@@ -290,11 +310,16 @@ function Studio( { boot } ) {
 					{ caps && (
 						<div className="baca-section">
 							<Select label={ __( 'Aspect ratio', 'botisst-ai-chat-assistant' ) } value={ ratio } onChange={ setRatio } options={ caps.aspect_ratios.map( ( r ) => ( { value: r, label: r } ) ) } />
-							{ caps.qualities.length > 0 && <Select label={ __( 'Quality', 'botisst-ai-chat-assistant' ) } value={ quality } onChange={ setQuality } options={ caps.qualities.map( ( q ) => ( { value: q, label: q } ) ) } /> }
 							<Select label={ __( 'Number of images', 'botisst-ai-chat-assistant' ) } value={ String( count ) } onChange={ ( v ) => setCount( Number( v ) ) } options={ Array.from( { length: Math.min( caps.max_n, boot.limits.max_images ) }, ( _, i ) => ( { value: String( i + 1 ), label: String( i + 1 ) } ) ) } />
-							{ caps.formats.length > 1 && <Select label={ __( 'Output format', 'botisst-ai-chat-assistant' ) } value={ format } onChange={ setFormat } options={ caps.formats.map( ( f ) => ( { value: f, label: f.replace( 'image/', '' ).toUpperCase() } ) ) } /> }
-							{ caps.transparent && <Toggle label={ __( 'Transparent background', 'botisst-ai-chat-assistant' ) } checked={ transparent } onChange={ setTransparent } /> }
-							{ caps.seed && <TextInput label={ __( 'Seed (optional)', 'botisst-ai-chat-assistant' ) } type="number" value={ seed } onChange={ setSeed } /> }
+							{ hasOutputOptions && (
+								<details className="baca-img__options">
+									<summary>{ __( 'More output options', 'botisst-ai-chat-assistant' ) }</summary>
+									{ caps.qualities.length > 0 && <Select label={ __( 'Quality', 'botisst-ai-chat-assistant' ) } value={ quality } onChange={ setQuality } options={ caps.qualities.map( ( q ) => ( { value: q, label: q } ) ) } /> }
+									{ caps.formats.length > 1 && <Select label={ __( 'Output format', 'botisst-ai-chat-assistant' ) } value={ format } onChange={ setFormat } options={ caps.formats.map( ( f ) => ( { value: f, label: f.replace( 'image/', '' ).toUpperCase() } ) ) } /> }
+									{ caps.transparent && <Toggle label={ __( 'Transparent background', 'botisst-ai-chat-assistant' ) } checked={ transparent } onChange={ setTransparent } /> }
+									{ caps.seed && <TextInput label={ __( 'Seed (optional)', 'botisst-ai-chat-assistant' ) } type="number" value={ seed } onChange={ setSeed } /> }
+								</details>
+							) }
 						</div>
 					) }
 					{ caps?.edit && (
@@ -337,6 +362,7 @@ function Studio( { boot } ) {
 
 					<h2 className="baca-panel-title" style={ { marginTop: 28 } }>{ __( 'History', 'botisst-ai-chat-assistant' ) }</h2>
 					<div className="baca-filters">
+						<input className="baca-input" type="search" aria-label={ __( 'Search image prompts', 'botisst-ai-chat-assistant' ) } placeholder={ __( 'Search image prompts…', 'botisst-ai-chat-assistant' ) } value={ filters.search } onChange={ ( e ) => { setPage( 1 ); setFilters( { ...filters, search: e.target.value } ); } } />
 						<select className="baca-input" aria-label={ __( 'Filter by provider', 'botisst-ai-chat-assistant' ) } value={ filters.provider } onChange={ ( e ) => { setPage( 1 ); setFilters( { ...filters, provider: e.target.value, model: '' } ); } }>
 							<option value="">{ __( 'All providers', 'botisst-ai-chat-assistant' ) }</option>
 							{ boot.providers.map( ( p ) => <option key={ p.id } value={ p.id }>{ p.label }</option> ) }
@@ -351,7 +377,11 @@ function Studio( { boot } ) {
 						<label><input type="checkbox" checked={ filters.saved } onChange={ ( e ) => { setPage( 1 ); setFilters( { ...filters, saved: e.target.checked } ); } } /> { __( 'Saved to library', 'botisst-ai-chat-assistant' ) }</label>
 					</div>
 					{ history.loading && <Skeleton lines={ 4 } height={ 60 } /> }
-					{ ! history.loading && ! history.items.length && <EmptyState icon="images-alt2" title={ __( 'No images yet', 'botisst-ai-chat-assistant' ) }>{ __( 'Generated images are listed here so you can reuse, favorite or save them.', 'botisst-ai-chat-assistant' ) }</EmptyState> }
+					{ ! history.loading && ! history.items.length && (
+						<EmptyState icon="images-alt2" title={ historyFiltered ? __( 'No matching images', 'botisst-ai-chat-assistant' ) : __( 'No images yet', 'botisst-ai-chat-assistant' ) }>
+							{ historyFiltered ? __( 'Try a different search or change the filters.', 'botisst-ai-chat-assistant' ) : __( 'Generated images are listed here so you can reuse, favorite or save them.', 'botisst-ai-chat-assistant' ) }
+						</EmptyState>
+					) }
 					<div className="baca-grid">{ history.items.map( card ) }</div>
 					{ history.pages > 1 && (
 						<div style={ { display: 'flex', justifyContent: 'center', gap: 8, marginTop: 16, alignItems: 'center' } }>
@@ -400,7 +430,7 @@ function Studio( { boot } ) {
 				</Modal>
 			) }
 			{ saving && <SaveDialog item={ saving } textInit={ textInit } notify={ notify } onClose={ () => setSaving( null ) } onSaved={ ( r ) => { const upd = ( l ) => l.map( ( i ) => ( i.id === saving.id ? { ...i, attachment_id: r.attachment_id, url: r.url } : i ) ); setResults( upd ); setHistory( ( h ) => ( { ...h, items: upd( h.items ) } ) ); setSaving( null ); } } /> }
-			{ editing && <EditDialog item={ editing } caps={ caps } sel={ sel } onClose={ () => setEditing( null ) } onDone={ ( items ) => { setResults( ( l ) => [ ...items, ...l ] ); setEditing( null ); loadHistory(); notify( __( 'Edited image created.', 'botisst-ai-chat-assistant' ) ); } } /> }
+			{ editing && <EditDialog item={ editing } caps={ caps } sel={ sel } onClose={ () => setEditing( null ) } onDone={ ( items ) => { setResults( ( l ) => [ ...items, ...l ] ); setEditing( null ); refreshHistory(); notify( __( 'Edited image created.', 'botisst-ai-chat-assistant' ) ); } } /> }
 			{ delItem && <Confirm title={ __( 'Delete from history?', 'botisst-ai-chat-assistant' ) } message={ delItem.attachment_id ? __( 'This removes the history entry only. The image stays in your Media Library.', 'botisst-ai-chat-assistant' ) : __( 'This permanently deletes the generated image.', 'botisst-ai-chat-assistant' ) } confirmLabel={ __( 'Delete', 'botisst-ai-chat-assistant' ) } onCancel={ () => setDelItem( null ) } onConfirm={ () => removeItem( delItem ) } /> }
 			{ styleEditor && <StyleEditor styles={ styles } onClose={ () => setStyleEditor( false ) } onSave={ setStyles } notify={ notify } /> }
 			{ toasts }

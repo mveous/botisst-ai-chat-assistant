@@ -50,7 +50,7 @@ export default function InstructionsTab( { settings, onSave, showNotice } ) {
 
 	return (
 		<div className="baca-instructions-settings">
-			<form onSubmit={ handleSubmit }>
+			<form onSubmit={ handleSubmit } data-baca-unsaved={ isDirty || undefined }>
 				<article className="baca-instructions-card">
 					<header className="baca-instructions-card__header">
 						<span className="baca-instructions-card__icon" aria-hidden="true">
