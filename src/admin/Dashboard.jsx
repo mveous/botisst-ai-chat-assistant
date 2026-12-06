@@ -158,7 +158,6 @@ export default function Dashboard({ settings: initialSettings }) {
 					setShowWizard(false);
 					setWizardSessionKey(prev => prev + 1);
 				}}
-				showNotice={showNotice}
 			/>
 			<main className="baca-content">
 				{showingChatbot && (

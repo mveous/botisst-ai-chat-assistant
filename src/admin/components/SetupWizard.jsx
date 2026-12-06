@@ -1,4 +1,4 @@
-import { useEffect, useState } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
 import { saveSetupStatus } from '../setupStatus';
@@ -35,12 +35,14 @@ async function updateWizardStatus(status) {
 	}
 }
 
-export default function SetupWizard({ open, settings, onSave, onClose, showNotice }) {
+export default function SetupWizard({ open, settings, onSave, onClose }) {
 	const [step, setStep] = useState(1);
 	const [busy, setBusy] = useState(false);
+	const [stepError, setStepError] = useState('');
+	const bodyRef = useRef(null);
 
 	const getInitialProvider = () => {
-		if (settings?.chatbot?.default_provider) {
+		if (Object.keys(PROVIDERS).includes(settings?.chatbot?.default_provider)) {
 			return settings.chatbot.default_provider;
 		}
 		if (settings?.api_keys?.openai) return 'openai';
@@ -81,17 +83,21 @@ export default function SetupWizard({ open, settings, onSave, onClose, showNotic
 	const [pineconeHost, setPineconeHost] = useState(() => settings?.rag?.vector_db?.host || '');
 	const [pineconeIndexName, setPineconeIndexName] = useState(() => settings?.rag?.vector_db?.index_name || '');
 
-	const [knowledgeText, setKnowledgeText] = useState('');
+	const [knowledgeText, setKnowledgeText] = useState(() => settings?.chatbot?.knowledge_text || '');
 
-	const [availablePostTypes, setAvailablePostTypes] = useState([]);
+	const [availablePostTypes, setAvailablePostTypes] = useState(null);
+	const [postTypesError, setPostTypesError] = useState(false);
 	const [selectedPostTypes, setSelectedPostTypes] = useState(() => settings?.rag?.post_types || ['post', 'page']);
 
 	useEffect(() => {
 		if (!open) {
 			return undefined;
 		}
+		const previousFocus = document.activeElement;
 		document.body.classList.add('baca-modal-open');
 
+		setStep(1);
+		setStepError('');
 		const initialProvider = getInitialProvider();
 		setSelectedProvider(initialProvider);
 		setApiKey(settings?.api_keys?.[initialProvider] || '');
@@ -101,13 +107,27 @@ export default function SetupWizard({ open, settings, onSave, onClose, showNotic
 		setPineconeApiKey(settings?.rag?.vector_db?.api_key || '');
 		setPineconeHost(settings?.rag?.vector_db?.host || '');
 		setPineconeIndexName(settings?.rag?.vector_db?.index_name || '');
+		setKnowledgeText(settings?.chatbot?.knowledge_text || '');
 
 		setSelectedPostTypes(settings?.rag?.post_types || ['post', 'page']);
-		apiFetch({ path: '/baca/v1/rag/post-types' })
+		setAvailablePostTypes(null);
+		setPostTypesError(false);
+		const controller = new AbortController();
+		apiFetch({ path: '/baca/v1/rag/post-types', signal: controller.signal })
 			.then((res) => setAvailablePostTypes(res.types || []))
-			.catch(() => { });
+			.catch(() => {
+				if (!controller.signal.aborted) {
+					setPostTypesError(true);
+				}
+			});
 
-		return () => document.body.classList.remove('baca-modal-open');
+		return () => {
+			controller.abort();
+			document.body.classList.remove('baca-modal-open');
+			if (previousFocus?.isConnected) {
+				previousFocus.focus({ preventScroll: true });
+			}
+		};
 		// Intentionally only [open]: this should initialize the wizard's
 		// fields once when it opens, not keep re-syncing (and clobbering
 		// in-progress edits) every time settings changes while it's open —
@@ -115,15 +135,34 @@ export default function SetupWizard({ open, settings, onSave, onClose, showNotic
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [open]);
 
+	useEffect(() => {
+		if (open && bodyRef.current) {
+			bodyRef.current.scrollTop = 0;
+			bodyRef.current.querySelector('h2')?.focus({ preventScroll: true });
+		}
+	}, [open, step]);
+
 	if (!open) {
 		return null;
 	}
 
 	const changeStep = (next) => {
+		setStepError('');
 		setStep(next);
 	};
 
+	const selectProvider = (provider) => {
+		setSelectedProvider(provider);
+		setApiKey(settings?.api_keys?.[provider] || '');
+		setEmbeddingProvider(provider);
+		setStepError('');
+	};
+
 	const handleClose = async (status) => {
+		if (step === 'done') {
+			onClose();
+			return;
+		}
 		setBusy(true);
 		await updateWizardStatus(status);
 		setBusy(false);
@@ -132,7 +171,7 @@ export default function SetupWizard({ open, settings, onSave, onClose, showNotic
 
 	const handleProviderNext = async () => {
 		if (!apiKey.trim()) {
-			showNotice(__('An API key is required to continue.', 'botisst-ai-chat-assistant'), 'error');
+			setStepError(__('An API key is required to continue.', 'botisst-ai-chat-assistant'));
 			return;
 		}
 
@@ -168,7 +207,7 @@ export default function SetupWizard({ open, settings, onSave, onClose, showNotic
 		} catch (error) {
 			const message = error?.errors?.[selectedProvider] || error?.message
 				|| __('Could not validate this API key. Please try again.', 'botisst-ai-chat-assistant');
-			showNotice(message, 'error');
+			setStepError(message);
 		} finally {
 			setBusy(false);
 		}
@@ -204,10 +243,7 @@ export default function SetupWizard({ open, settings, onSave, onClose, showNotic
 			});
 			changeStep(vectorDb === 'pinecone' ? 4 : 3);
 		} catch (error) {
-			showNotice(
-				error?.message || __('Could not connect to this vector database. Please check your details.', 'botisst-ai-chat-assistant'),
-				'error'
-			);
+			setStepError(error?.message || __('Could not connect to this database. Check your settings and try again.', 'botisst-ai-chat-assistant'));
 		} finally {
 			setBusy(false);
 		}
@@ -252,7 +288,7 @@ export default function SetupWizard({ open, settings, onSave, onClose, showNotic
 
 			changeStep(vectorDb === 'pinecone' ? 5 : 4);
 		} catch (error) {
-			showNotice(error.message || __('Could not save post types.', 'botisst-ai-chat-assistant'), 'error');
+			setStepError(error?.message || __('Could not save the selected content types.', 'botisst-ai-chat-assistant'));
 		} finally {
 			setBusy(false);
 		}
@@ -290,31 +326,21 @@ export default function SetupWizard({ open, settings, onSave, onClose, showNotic
 				}
 			}
 
-			showNotice(__('Embedding generation and setup completed successfully!', 'botisst-ai-chat-assistant'));
-			await updateWizardStatus('completed');
+			await saveSetupStatus('completed');
 			changeStep('done');
 		} catch (error) {
-			showNotice(
-				error?.message || __('Could not complete the setup process. Please try again.', 'botisst-ai-chat-assistant'),
-				'error'
-			);
+			setStepError(error?.message || __('Could not complete setup. Please try again.', 'botisst-ai-chat-assistant'));
 		} finally {
 			setBusy(false);
 		}
 	};
 
-	const stepsCount = vectorDb === 'pinecone' ? 5 : 4;
-	const stepLabels = vectorDb === 'pinecone' ? [
-		__('Connect an AI provider', 'botisst-ai-chat-assistant'),
-		__('Choose vector database', 'botisst-ai-chat-assistant'),
-		__('Pinecone settings', 'botisst-ai-chat-assistant'),
-		__('Content for Your Chatbot', 'botisst-ai-chat-assistant'),
-		__('Add chatbot knowledge', 'botisst-ai-chat-assistant'),
-	] : [
-		__('Connect an AI provider', 'botisst-ai-chat-assistant'),
-		__('Choose vector database', 'botisst-ai-chat-assistant'),
-		__('Content for Your Chatbot', 'botisst-ai-chat-assistant'),
-		__('Add chatbot knowledge', 'botisst-ai-chat-assistant'),
+	const stepLabels = [
+		__('Provider', 'botisst-ai-chat-assistant'),
+		__('Database', 'botisst-ai-chat-assistant'),
+		...(vectorDb === 'pinecone' ? [__('Pinecone', 'botisst-ai-chat-assistant')] : []),
+		__('Site content', 'botisst-ai-chat-assistant'),
+		__('Knowledge', 'botisst-ai-chat-assistant'),
 	];
 
 	const renderProgress = () => {
@@ -322,75 +348,83 @@ export default function SetupWizard({ open, settings, onSave, onClose, showNotic
 			return null;
 		}
 		return (
-			<div className="baca-wizard-progress">
-				{Array.from({ length: stepsCount }, (_, i) => i + 1).map((n) => (
-					<button
-						key={n}
-						type="button"
-						className={`baca-wizard-progress__dot ${n === step ? 'is-active' : ''} ${n < step ? 'is-done' : ''}`}
-						onClick={() => n < step && changeStep(n)}
-						disabled={n >= step || busy}
-						aria-label={__('Go back to step', 'botisst-ai-chat-assistant') + ': ' + stepLabels[n - 1]}
-						aria-current={n === step ? 'step' : undefined}
-					/>
-				))}
-			</div>
+			<nav className="baca-wizard-progress" aria-label={__('Setup steps', 'botisst-ai-chat-assistant')}>
+				<p className="baca-wizard-progress__count" aria-live="polite">{sprintf(
+					/* translators: 1: current step number, 2: total number of steps. */
+					__('Step %1$d of %2$d', 'botisst-ai-chat-assistant'), step, stepLabels.length
+				)}</p>
+				<ol>
+					{stepLabels.map((label, index) => {
+						const number = index + 1;
+						return (
+							<li key={number}>
+								<button type="button" className={number < step ? 'is-done' : undefined}
+									onClick={() => changeStep(number)} disabled={number >= step || busy}
+									aria-label={label} aria-current={number === step ? 'step' : undefined}>
+									<span className="baca-wizard-progress__number" aria-hidden="true">{number}</span>
+									<span className="baca-wizard-progress__label">{label}</span>
+								</button>
+							</li>
+						);
+					})}
+				</ol>
+			</nav>
 		);
 	};
 
 	const renderStepOne = () => (
 		<>
-			<h2 className="baca-wizard-step-title">
+			<h2 className="baca-wizard-step-title" tabIndex={-1}>
 				{__('Connect an AI provider', 'botisst-ai-chat-assistant')}
 			</h2>
 			<p className="baca-wizard-step-desc">
-				{__('Choose an AI provider and enter your API key to continue.', 'botisst-ai-chat-assistant')}
+				{__('Choose the provider your chatbot will use.', 'botisst-ai-chat-assistant')}
 			</p>
 
-			<div className="baca-bot-field">
-				<label htmlFor="wizard_provider">
-					{__('AI Provider', 'botisst-ai-chat-assistant')}
-				</label>
-				<select
-					id="wizard_provider"
-					className="baca-bot-select"
-					value={selectedProvider}
-					onChange={(e) => {
-						const newProvider = e.target.value;
-						setSelectedProvider(newProvider);
-						setApiKey(settings?.api_keys?.[newProvider] || '');
-						setEmbeddingProvider(newProvider);
-					}}
-				>
+			<fieldset className="baca-wizard-options">
+				<legend>{__('AI provider', 'botisst-ai-chat-assistant')}</legend>
+				<div className="baca-wizard-options__grid">
 					{Object.entries(PROVIDERS).map(([id, provider]) => (
-						<option key={id} value={id}>{provider.name}</option>
+						<label key={id} className="baca-wizard-choice">
+							<input type="radio" name="wizard_provider" value={id}
+								checked={selectedProvider === id} onChange={() => selectProvider(id)} />
+							<strong>{provider.name}</strong>
+						</label>
 					))}
-				</select>
-			</div>
+				</div>
+			</fieldset>
 
-			<div className="baca-bot-field">
-				<label htmlFor="wizard_api_key">
-					{__('API Key', 'botisst-ai-chat-assistant')}
-				</label>
-				<input
-					type="text"
-					id="wizard_api_key"
-					className="baca-bot-input"
-					value={apiKey}
-					onChange={(e) => setApiKey(e.target.value)}
-					placeholder={__('Paste your API key here', 'botisst-ai-chat-assistant')}
-					disabled={hasSavedApiKey}
-				/>
-				<a
-					href={PROVIDERS[selectedProvider].link}
-					className="baca-api-help-link"
-					target="_blank"
-					rel="noopener noreferrer"
-				>
-					{__('Generate your API key here', 'botisst-ai-chat-assistant')}
-					<span className="dashicons dashicons-external" aria-hidden="true" />
-				</a>
-			</div>
+			{hasSavedApiKey ? (
+				<p className="baca-wizard-message">
+					<strong>{__('API key saved', 'botisst-ai-chat-assistant')}</strong>
+					{' '}{__('You can continue with this key.', 'botisst-ai-chat-assistant')}
+				</p>
+			) : (
+				<div className="baca-bot-field">
+					<label htmlFor="wizard_api_key">
+						{__('API Key', 'botisst-ai-chat-assistant')}
+					</label>
+					<input
+						type="password"
+						autoComplete="off"
+						spellCheck={false}
+						id="wizard_api_key"
+						className="baca-bot-input"
+						value={apiKey}
+						onChange={(e) => { setApiKey(e.target.value); setStepError(''); }}
+						placeholder={__('Paste your API key here', 'botisst-ai-chat-assistant')}
+					/>
+					<a
+						href={PROVIDERS[selectedProvider].link}
+						className="baca-api-help-link"
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						{__('Get an API key', 'botisst-ai-chat-assistant')}
+						<span className="dashicons dashicons-external" aria-hidden="true" />
+					</a>
+				</div>
+			)}
 		</>
 	);
 
@@ -399,79 +433,63 @@ export default function SetupWizard({ open, settings, onSave, onClose, showNotic
 
 		return (
 			<>
-				<h2 className="baca-wizard-step-title">
+				<h2 className="baca-wizard-step-title" tabIndex={-1}>
 					{__('Choose your database', 'botisst-ai-chat-assistant')}
 				</h2>
 				<p className="baca-wizard-step-desc">
-					{__('Your knowledge base is stored here so the AI can quickly search and use it when answering questions.', 'botisst-ai-chat-assistant')}
+					{__('Choose where to store your searchable knowledge base.', 'botisst-ai-chat-assistant')}
 				</p>
 
-				<div className="baca-kb-db-options">
-					{VECTOR_DB_OPTIONS.map((option) => (
-						<label key={option.value} className="baca-radio-card" style={{ margin: 0 }}>
+				<fieldset className="baca-wizard-options">
+					<legend>{__('Storage', 'botisst-ai-chat-assistant')}</legend>
+					<div className="baca-wizard-options__grid">{VECTOR_DB_OPTIONS.map((option) => (
+						<label key={option.value} className="baca-wizard-choice">
 							<input
 								type="radio"
 								name="wizard_vector_db"
 								value={option.value}
 								checked={vectorDb === option.value}
-								onChange={() => setVectorDb(option.value)}
+								onChange={() => { setVectorDb(option.value); setStepError(''); }}
 							/>
 							<span className="baca-radio-card__label">
 								<strong>{option.label}</strong>
-								<br />
 								<small>{option.desc}</small>
 							</span>
 						</label>
-					))}
-				</div>
+					))}</div>
+				</fieldset>
 
-				<div className="baca-bot-field" style={{ marginTop: '1.5rem' }}>
-					<div style={{ display: 'flex', alignItems: 'center', marginBottom: '0.375rem' }}>
-						<label htmlFor="wizard_embedding_provider" style={{ marginBottom: 0 }}>
-							{__('Embedding Provider', 'botisst-ai-chat-assistant')}
-						</label>
-						{vectorDb === 'pinecone' && (
-							<div className="baca-info-tooltip-wrapper">
-								<button
-									type="button"
-									className="baca-info-btn"
-									aria-label={__('Dimensions info', 'botisst-ai-chat-assistant')}
-								>
-									i
-								</button>
-								<div className="baca-info-tooltip">
-									{sprintf(
-										__('Because you selected %1$s, your Pinecone index must be created with exactly %2$d dimensions.', 'botisst-ai-chat-assistant'),
-										embeddingProvider === 'google' ? __('Google Gemini (gemini-embedding-001)', 'botisst-ai-chat-assistant') : __('OpenAI (text-embedding-3-small)', 'botisst-ai-chat-assistant'),
-										embeddingProvider === 'google' ? 768 : 1536
-									)}
-								</div>
-							</div>
-						)}
-					</div>
+				<div className="baca-bot-field">
+					<label htmlFor="wizard_embedding_provider">
+						{__('Embedding provider', 'botisst-ai-chat-assistant')}
+					</label>
 					<select
 						id="wizard_embedding_provider"
 						className="baca-bot-select"
 						value={embeddingProvider}
-						onChange={(e) => setEmbeddingProvider(e.target.value)}
+						aria-describedby="wizard-embedding-hint"
+						onChange={(e) => { setEmbeddingProvider(e.target.value); setStepError(''); }}
 					>
 						<option value="openai">{__('OpenAI (text-embedding-3-small)', 'botisst-ai-chat-assistant')}</option>
 						<option value="google">{__('Google Gemini (gemini-embedding-001)', 'botisst-ai-chat-assistant')}</option>
 					</select>
-					<p className="baca-bot-hint" style={{ marginTop: '0.375rem' }}>
-						{__('Select the AI provider to generate vector embeddings.', 'botisst-ai-chat-assistant')}
+					<p id="wizard-embedding-hint" className="baca-bot-hint">
+						{vectorDb === 'pinecone' ? sprintf(
+							/* translators: %d: required Pinecone index dimensions. */
+							__('Use a Pinecone index with %d dimensions.', 'botisst-ai-chat-assistant'),
+							embeddingProvider === 'google' ? 768 : 1536
+						) : __('This provider makes your knowledge base searchable.', 'botisst-ai-chat-assistant')}
 					</p>
 
 					{!isKeyConfigured && (
-						<div className="baca-bot-warning" style={{ marginTop: '0.75rem', padding: '0.75rem 1rem', background: '#fef2f2', border: '1px solid #fee2e2', borderRadius: '8px', fontSize: '0.8125rem', color: '#b91c1c', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-							<span>{__('You need to add an API key to generate embeddings.', 'botisst-ai-chat-assistant')}</span>
+						<div className="baca-wizard-message baca-wizard-message--error">
+							{__('This provider needs an API key before you can continue.', 'botisst-ai-chat-assistant')}{' '}
 							<button
 								type="button"
 								className="baca-bot-link"
-								style={{ display: 'inline-flex', padding: 0, border: 'none', background: 'none', color: '#2563eb', textDecoration: 'underline', cursor: 'pointer', fontSize: 'inherit', fontWeight: '600' }}
-								onClick={() => changeStep(1)}
+								onClick={() => { selectProvider(embeddingProvider); changeStep(1); }}
 							>
-								{__('Go back to Step 1 to add the API key', 'botisst-ai-chat-assistant')}
+								{__('Add API key', 'botisst-ai-chat-assistant')}
 							</button>
 						</div>
 					)}
@@ -486,23 +504,21 @@ export default function SetupWizard({ open, settings, onSave, onClose, showNotic
 
 		return (
 			<>
-				<h2 className="baca-wizard-step-title">
-					{__('Pinecone Settings', 'botisst-ai-chat-assistant')}
+				<h2 className="baca-wizard-step-title" tabIndex={-1}>
+					{__('Connect Pinecone', 'botisst-ai-chat-assistant')}
 				</h2>
 				<p className="baca-wizard-step-desc">
-					{__('Configure your Pinecone connection details below.', 'botisst-ai-chat-assistant')}
+					{__('Enter the connection details for your index.', 'botisst-ai-chat-assistant')}
 				</p>
 
-				<div className="baca-kb-info-block" style={{ marginBottom: '1.25rem' }}>
-					<p style={{ margin: 0 }}>
-						<strong>{__('Important Pinecone Index Requirement:', 'botisst-ai-chat-assistant')}</strong>{' '}
-						{sprintf(
-							__('Because you are using %1$s, you must create your Pinecone index with exactly %2$d dimensions.', 'botisst-ai-chat-assistant'),
-							currentProviderName,
-							currentDimensions
-						)}
-					</p>
-				</div>
+				<p className="baca-wizard-message">
+					{sprintf(
+						/* translators: 1: embedding provider, 2: required index dimensions. */
+						__('%1$s requires a Pinecone index with %2$d dimensions.', 'botisst-ai-chat-assistant'),
+						currentProviderName,
+						currentDimensions
+					)}
+				</p>
 
 				<div className="baca-bot-field">
 					<label htmlFor="wizard_pinecone_key">
@@ -510,6 +526,8 @@ export default function SetupWizard({ open, settings, onSave, onClose, showNotic
 					</label>
 					<input
 						type="password"
+						autoComplete="off"
+						spellCheck={false}
 						id="wizard_pinecone_key"
 						className="baca-bot-input"
 						value={pineconeApiKey}
@@ -523,11 +541,13 @@ export default function SetupWizard({ open, settings, onSave, onClose, showNotic
 					</label>
 					<input
 						type="text"
+						inputMode="url"
+						spellCheck={false}
 						id="wizard_pinecone_host"
 						className="baca-bot-input"
 						value={pineconeHost}
 						onChange={(e) => setPineconeHost(e.target.value)}
-						placeholder="https://index-xxxxx.svc.aped-4627-b74a.pinecone.io"
+						placeholder="https://your-index.pinecone.io"
 					/>
 					<a
 						href="https://app.pinecone.io/"
@@ -535,7 +555,7 @@ export default function SetupWizard({ open, settings, onSave, onClose, showNotic
 						target="_blank"
 						rel="noopener noreferrer"
 					>
-						{__('Find your Pinecone API details and host URL here', 'botisst-ai-chat-assistant')}
+						{__('Open Pinecone console', 'botisst-ai-chat-assistant')}
 						<span className="dashicons dashicons-external" aria-hidden="true" />
 					</a>
 				</div>
@@ -558,7 +578,7 @@ export default function SetupWizard({ open, settings, onSave, onClose, showNotic
 
 	const renderStepThree = () => (
 		<>
-			<h2 className="baca-wizard-step-title">
+			<h2 className="baca-wizard-step-title" tabIndex={-1}>
 				{__('Add what your bot should know', 'botisst-ai-chat-assistant')}
 			</h2>
 			<p className="baca-wizard-step-desc">
@@ -567,7 +587,7 @@ export default function SetupWizard({ open, settings, onSave, onClose, showNotic
 
 			<div className="baca-bot-field">
 				<label htmlFor="wizard_knowledge_text">
-					{__('Knowledge Base Text', 'botisst-ai-chat-assistant')}
+					{__('Knowledge base text (optional)', 'botisst-ai-chat-assistant')}
 				</label>
 				<textarea
 					id="wizard_knowledge_text"
@@ -583,17 +603,17 @@ export default function SetupWizard({ open, settings, onSave, onClose, showNotic
 
 	const renderPostTypesStep = () => (
 		<>
-			<h2 className="baca-wizard-step-title">
-				{__('Content for Your Chatbot', 'botisst-ai-chat-assistant')}
+			<h2 className="baca-wizard-step-title" tabIndex={-1}>
+				{__('Choose site content', 'botisst-ai-chat-assistant')}
 			</h2>
 			<p className="baca-wizard-step-desc">
 				{__('Choose which WordPress content the chatbot can use to answer questions.', 'botisst-ai-chat-assistant')}
 			</p>
 
-			<div className="baca-kb-post-types" style={{ marginTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-				{availablePostTypes.length > 0 ? (
-					availablePostTypes.map((pt) => (
-						<label key={pt.value} className="baca-checkbox" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem', color: '#374151', cursor: 'pointer' }}>
+			{availablePostTypes?.length > 0 && (
+				<div className="baca-wizard-options__grid">
+					{availablePostTypes.map((pt) => (
+						<label key={pt.value} className="baca-wizard-choice">
 							<input
 								type="checkbox"
 								checked={selectedPostTypes.includes(pt.value)}
@@ -603,39 +623,46 @@ export default function SetupWizard({ open, settings, onSave, onClose, showNotic
 									);
 								}}
 							/>
-							<span className="baca-checkbox__label">
-								{pt.label} ({pt.count})
-							</span>
+							<strong>{pt.label}</strong>
+							<span className="baca-wizard-choice__count">{pt.count}</span>
 						</label>
-					))
-				) : (
-					<p className="baca-hint" style={{ fontSize: '0.8125rem', color: '#6b7280' }}>
-						{__('Fetching available content types...', 'botisst-ai-chat-assistant')}
-					</p>
-				)}
-			</div>
+					))}
+				</div>
+			)}
+			{postTypesError ? (
+				<p className="baca-wizard-message baca-wizard-message--error" role="status">{__('Could not load content types. You can configure them in Knowledge Base later.', 'botisst-ai-chat-assistant')}</p>
+			) : availablePostTypes === null ? (
+				<p className="baca-bot-hint" role="status">{__('Loading content types…', 'botisst-ai-chat-assistant')}</p>
+			) : !availablePostTypes.length && (
+				<p className="baca-bot-hint">{__('No public content types were found.', 'botisst-ai-chat-assistant')}</p>
+			)}
 		</>
 	);
 
 	const renderDone = () => (
 		<div className="baca-wizard-done">
 			<span className="baca-wizard-done__icon dashicons dashicons-yes-alt" aria-hidden="true" />
-			<h2 className="baca-wizard-step-title">
-				{__("You're all set!", 'botisst-ai-chat-assistant')}
+			<h2 className="baca-wizard-step-title" tabIndex={-1}>
+				{__('Setup complete', 'botisst-ai-chat-assistant')}
 			</h2>
 			<p className="baca-wizard-step-desc">
-				{__('Your chatbot is ready to go. You can fine-tune everything else from the dashboard at any time.', 'botisst-ai-chat-assistant')}
+				{__('Your settings are saved. You can update them anytime in Botisst.', 'botisst-ai-chat-assistant')}
 			</p>
 		</div>
 	);
 
-	const isLastStep = vectorDb === 'pinecone' ? step === 5 : step === 4;
+	const isLastStep = step === stepLabels.length;
+	const cannotAdvance = busy ||
+		(step === 1 && !apiKey.trim()) ||
+		(step === 2 && !settings?.api_keys?.[embeddingProvider]) ||
+		(vectorDb === 'pinecone' && step === 3 && (!pineconeApiKey.trim() || !pineconeHost.trim() || !pineconeIndexName.trim()));
 
-	const handleSkip = () => {
-		handleClose('skipped');
-	};
-
-	const handleNextClick = () => {
+	const handleNext = (event) => {
+		event.preventDefault();
+		if (cannotAdvance || step === 'done') {
+			return;
+		}
+		setStepError('');
 		if (step === 1) {
 			handleProviderNext();
 		} else if (step === 2) {
@@ -661,17 +688,38 @@ export default function SetupWizard({ open, settings, onSave, onClose, showNotic
 		}
 	};
 
+	const handleDialogKeyDown = (event) => {
+		if (event.key === 'Escape' && !busy) {
+			event.preventDefault();
+			event.stopPropagation();
+			handleClose('skipped');
+		}
+		if (event.key !== 'Tab') {
+			return;
+		}
+		const focusable = Array.from(event.currentTarget.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled)'));
+		const first = focusable[0];
+		const last = focusable[focusable.length - 1];
+		if (event.shiftKey && document.activeElement === first) {
+			event.preventDefault();
+			last?.focus();
+		} else if (!event.shiftKey && document.activeElement === last) {
+			event.preventDefault();
+			first?.focus();
+		}
+	};
+
 	return (
-		<div className="baca-modal baca-wizard-modal is-visible" role="dialog" aria-modal="true" aria-labelledby="baca-wizard-title">
+		<div className="baca-modal baca-wizard-modal is-visible" role="dialog" aria-modal="true" aria-labelledby="baca-wizard-title" onKeyDown={handleDialogKeyDown}>
 			<div className="baca-modal-overlay" />
-			<div className="baca-modal-content baca-wizard-modal__content">
+			<form className="baca-modal-content baca-wizard-modal__content" onSubmit={handleNext}>
 				<div className="baca-modal-header">
 					<div className="baca-modal-title">
 						<span className="baca-modal-title-icon" aria-hidden="true">
 							<span className="dashicons dashicons-format-chat" />
 						</span>
 						<h3 id="baca-wizard-title">
-							{__('Welcome to Botisst — quick setup', 'botisst-ai-chat-assistant')}
+							{__('Botisst setup', 'botisst-ai-chat-assistant')}
 						</h3>
 					</div>
 					<button
@@ -687,7 +735,7 @@ export default function SetupWizard({ open, settings, onSave, onClose, showNotic
 
 				{renderProgress()}
 
-				<div className="baca-modal-body baca-wizard-modal__body">
+				<div ref={bodyRef} className="baca-modal-body baca-wizard-modal__body">
 					{step === 1 && renderStepOne()}
 					{step === 2 && renderStepTwo()}
 					{vectorDb === 'pinecone' ? (
@@ -703,58 +751,51 @@ export default function SetupWizard({ open, settings, onSave, onClose, showNotic
 						</>
 					)}
 					{step === 'done' && renderDone()}
+					{stepError && <p className="baca-wizard-message baca-wizard-message--error" role="alert">{stepError}</p>}
 				</div>
 
 				<div className="baca-modal-footer baca-wizard-modal__footer">
 					{step === 'done' ? (
-						<>
-							<span />
-							<button
-								type="button"
-								className="baca-btn baca-btn-primary"
-								onClick={() => {
-									if (new URLSearchParams(window.location.search).get('page') === 'baca') {
-										window.location.hash = 'api-keys';
-										onClose();
-									} else {
-										window.location.href = 'admin.php?page=baca';
-									}
-								}}
-							>
-								{__('Go to API Keys', 'botisst-ai-chat-assistant')}
-							</button>
-						</>
+						<button
+							type="button"
+							className="baca-btn baca-btn-primary"
+							onClick={() => {
+								if (new URLSearchParams(window.location.search).get('page') === 'baca') {
+									window.location.hash = 'api-keys';
+									onClose();
+								} else {
+									window.location.href = 'admin.php?page=baca';
+								}
+							}}
+						>
+							{__('Go to API Keys', 'botisst-ai-chat-assistant')}
+						</button>
 					) : (
 						<>
 							<button
 								type="button"
 								className="baca-bot-link baca-wizard-skip"
-								onClick={handleSkip}
+								onClick={() => handleClose('skipped')}
 								disabled={busy}
 							>
 								{step === 1 ? __('Skip setup', 'botisst-ai-chat-assistant') : __('Set up knowledge later', 'botisst-ai-chat-assistant')}
 							</button>
-							<button
-								type="button"
-								className="baca-btn baca-btn-primary"
-								onClick={handleNextClick}
-								disabled={
-									busy ||
-									(step === 1 && !apiKey.trim()) ||
-									(step === 2 && !settings?.api_keys?.[embeddingProvider]) ||
-									(vectorDb === 'pinecone' && step === 3 && (!pineconeApiKey.trim() || !pineconeHost.trim() || !pineconeIndexName.trim()))
-								}
-							>
-								{busy
-									? <span className="baca-spinner" aria-hidden="true" />
-									: (isLastStep
-										? __('Finish', 'botisst-ai-chat-assistant')
-										: __('Next', 'botisst-ai-chat-assistant'))}
-							</button>
+							<div className="baca-wizard-modal__actions">
+								{step > 1 && (
+									<button type="button" className="baca-btn baca-btn-secondary" onClick={() => changeStep(step - 1)} disabled={busy}>
+										{__('Back', 'botisst-ai-chat-assistant')}
+									</button>
+								)}
+								<button type="submit" className="baca-btn baca-btn-primary" disabled={cannotAdvance}>
+									{busy
+										? __('Please wait…', 'botisst-ai-chat-assistant')
+										: isLastStep ? __('Finish setup', 'botisst-ai-chat-assistant') : __('Continue', 'botisst-ai-chat-assistant')}
+								</button>
+							</div>
 						</>
 					)}
 				</div>
-			</div>
+			</form>
 		</div>
 	);
 }
