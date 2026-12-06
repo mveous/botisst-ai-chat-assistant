@@ -231,7 +231,6 @@ if (!class_exists('BACA_Chat_Assistant')):
 					// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 					'initial_tab' => BACA_AI_Loader::initial_tab($hook),
 					'can_ai_settings' => current_user_can('manage_options'),
-					'toolkit_links' => BACA_AI_Loader::toolkit_links(),
 					'show_setup_wizard' => get_option('baca_setup_wizard_status') === 'pending' || (isset($_GET['baca_open_wizard']) && 'true' === sanitize_text_field(wp_unslash($_GET['baca_open_wizard']))),
 				]
 			);

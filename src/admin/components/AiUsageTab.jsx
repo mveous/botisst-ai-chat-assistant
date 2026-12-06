@@ -6,6 +6,7 @@ import Pagination from './Pagination';
 const PER_PAGE = 20;
 
 const TOOL_LABELS = () => ( {
+	chatbot: __( 'AI Chatbot', 'botisst-ai-chat-assistant' ),
 	playground: __( 'Playground', 'botisst-ai-chat-assistant' ),
 	images: __( 'Image Generator', 'botisst-ai-chat-assistant' ),
 	workspace: __( 'Workspace', 'botisst-ai-chat-assistant' ),
@@ -106,7 +107,7 @@ export default function AiUsageTab( { showNotice } ) {
 				</header>
 				<div className="baca-instructions-card__body baca-usage__body">
 					{ ! rows.length ? (
-						<p className="baca-tk-empty">{ __( 'No AI Toolkit requests recorded yet.', 'botisst-ai-chat-assistant' ) }</p>
+						<p className="baca-tk-empty">{ __( 'No AI requests recorded yet.', 'botisst-ai-chat-assistant' ) }</p>
 					) : (
 						<>
 							<div className="baca-usage-toolbar">

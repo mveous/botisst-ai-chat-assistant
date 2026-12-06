@@ -20,23 +20,16 @@ const TABS = [
 	{ id: 'chat-sessions', label: __('Chat Sessions', 'botisst-ai-chat-assistant'), icon: 'dashicons-format-chat', desc: __('View and manage recent conversations with your AI assistant.', 'botisst-ai-chat-assistant'), component: ChatSessionsTab },
 	{ id: 'ai-toolkit', label: __('Toolkit Settings', 'botisst-ai-chat-assistant'), icon: 'dashicons-admin-generic', desc: __('Set shared AI defaults, limits and permissions for the Playground, Image Generator, Workspace and Gutenberg Copilot.', 'botisst-ai-chat-assistant'), component: AiToolkitTab },
 	{ id: 'chat-preview', label: __('Chat Preview', 'botisst-ai-chat-assistant'), icon: 'dashicons-welcome-view-site', desc: __('See how your chatbot appears to your website visitors.', 'botisst-ai-chat-assistant'), component: ChatPreviewTab },
-	{ id: 'ai-usage', label: __('AI Usage', 'botisst-ai-chat-assistant'), icon: 'dashicons-chart-bar', desc: __('See how much each AI Toolkit tool and model was used, and what it is estimated to cost.', 'botisst-ai-chat-assistant'), component: AiUsageTab },
+	{ id: 'ai-usage', label: __('AI Usage', 'botisst-ai-chat-assistant'), icon: 'dashicons-chart-bar', desc: __('See requests, tokens, and estimated costs for the chatbot and AI Toolkit.', 'botisst-ai-chat-assistant'), component: AiUsageTab },
 ];
 
 const NAV_GROUPS = [
 	{ label: __( 'Setup', 'botisst-ai-chat-assistant' ), items: [ 'api-keys', 'chatbot-settings', 'display-settings', 'instructions' ] },
 	{ label: __( 'Knowledge', 'botisst-ai-chat-assistant' ), items: [ 'knowledge-base' ] },
-	{ label: __( 'AI Toolkit', 'botisst-ai-chat-assistant' ), items: [ 'ai-toolkit' ] },
-	{ label: __( 'Monitor', 'botisst-ai-chat-assistant' ), items: [ 'chat-sessions', 'chat-preview', 'ai-usage' ] },
+	{ label: __( 'Monitor', 'botisst-ai-chat-assistant' ), items: [ 'chat-sessions', 'chat-preview' ] },
 ];
 
-// Toolkit tools open on their own admin screens, so they are links rather than tabs.
-const TOOLKIT_ICONS = {
-	playground: 'dashicons-lightbulb',
-	images: 'dashicons-format-image',
-	workspace: 'dashicons-welcome-write-blog',
-};
-const TOOLKIT_LINKS = window.baca_data?.toolkit_links || [];
+const TOOLKIT_TABS = [ 'ai-toolkit', 'ai-usage' ];
 
 export default function Dashboard({ settings: initialSettings }) {
 	const [settings, setSettings] = useState(initialSettings);
@@ -45,7 +38,15 @@ export default function Dashboard({ settings: initialSettings }) {
 	const [wizardSessionKey, setWizardSessionKey] = useState(0);
 
 	const isSaveChatEnabled = !!settings?.chatbot?.save_chat;
+	const initial = window.baca_data?.initial_tab;
+	const isToolkit = TOOLKIT_TABS.includes(initial);
 	const availableTabs = TABS.filter((tab) => {
+		if (isToolkit) {
+			return tab.id === initial;
+		}
+		if (TOOLKIT_TABS.includes(tab.id)) {
+			return false;
+		}
 		if (tab.id === 'chat-sessions') {
 			return isSaveChatEnabled;
 		}
@@ -57,7 +58,6 @@ export default function Dashboard({ settings: initialSettings }) {
 		if (hash && availableTabs.some((t) => t.id === hash)) {
 			return hash;
 		}
-		const initial = window.baca_data?.initial_tab;
 		if (initial && availableTabs.some((t) => t.id === initial)) {
 			return initial;
 		}
@@ -122,7 +122,7 @@ export default function Dashboard({ settings: initialSettings }) {
 				}}
 				showNotice={showNotice}
 			/>
-			<header className="baca-dashboard-header">
+			{!isToolkit && <header className="baca-dashboard-header">
 				<div className="baca-dashboard-header__inner">
 					<div className="baca-brand">
 						<span className="dashicons dashicons-format-chat" aria-hidden="true"></span>
@@ -132,12 +132,6 @@ export default function Dashboard({ settings: initialSettings }) {
 						{NAV_GROUPS.map((group) => (
 							<div className="baca-nav-group" key={group.label}>
 								<span className="baca-nav-group__label">{group.label}</span>
-								{group.items.includes('ai-toolkit') && TOOLKIT_LINKS.map((link) => (
-									<a key={link.id} className="baca-tab" href={link.url} title={link.label}>
-										<span className={`dashicons ${TOOLKIT_ICONS[link.id] || 'dashicons-admin-tools'}`} aria-hidden="true"></span>
-										<span className="baca-tab-label">{link.label}</span>
-									</a>
-								))}
 								{group.items.map((tabId) => {
 									const tab = availableTabs.find((t) => t.id === tabId);
 									if (!tab) {
@@ -163,7 +157,7 @@ export default function Dashboard({ settings: initialSettings }) {
 						))}
 					</nav>
 				</div>
-			</header>
+			</header>}
 
 			<main className="baca-content">
 				<header className="baca-content-header">

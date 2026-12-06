@@ -666,8 +666,10 @@ Always expand on the previous answer when the user asks for more information.
 			);
 		}
 
+		$started = microtime( true );
+		$result = null;
+		$status = 'error';
 		try {
-
 			$result = $builder
 				->usingSystemInstruction(
 					$system_message
@@ -685,16 +687,40 @@ Always expand on the previous answer when the user asks for more information.
 			);
 
 			if (empty($response)) {
+				$status = 'empty';
 
 				throw new Exception(
 					'Empty response received from AI provider.'
 				);
 			}
 
+			$status = 'ok';
 			return $response;
 
 		} catch (\Throwable $e) {
 			throw new Exception( esc_html( $e->getMessage() ) );
+		} finally {
+			try {
+				$tokens = $result ? $result->getTokenUsage() : null;
+				$usage = $tokens && $tokens->getTotalTokens() > 0
+					? [
+						'input_tokens'  => $tokens->getPromptTokens(),
+						'output_tokens' => $tokens->getCompletionTokens(),
+					]
+					: null;
+				BACA_AI_Service::log_usage(
+					[
+						'module'   => 'chatbot',
+						'provider' => $provider,
+						'model'    => $result ? $result->getModelMetadata()->getId() : $model_id,
+					],
+					$usage,
+					(int) round( ( microtime( true ) - $started ) * 1000 ),
+					$status
+				);
+			} catch ( \Throwable $e ) {
+				self::log_debug( 'Botisst AI Chat usage could not be recorded.' );
+			}
 		}
 	}
 

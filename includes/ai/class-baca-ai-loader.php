@@ -100,7 +100,7 @@ class BACA_AI_Loader {
 	/**
 	 * Register the Botisst submenu structure.
 	 *
-	 * Order: Dashboard, AI Chatbot, AI Toolkit, Conversations, Toolkit Settings.
+	 * Order: Dashboard, AI Chatbot, AI Toolkit, AI Usage, Conversations.
 	 * `admin.php?page=baca` keeps working exactly as before.
 	 *
 	 * @return void
@@ -128,23 +128,27 @@ class BACA_AI_Loader {
 				self::$toolkit_tabs[ $module ] = $label;
 			}
 		}
+		if ( current_user_can( 'manage_options' ) ) {
+			self::$toolkit_tabs['settings'] = __( 'Toolkit Settings', $td );
+		}
 		if ( self::$toolkit_tabs ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only tab navigation.
 			$requested = isset( $_GET['tool'] ) && is_string( $_GET['tool'] ) ? sanitize_key( wp_unslash( $_GET['tool'] ) ) : '';
 			$module    = isset( self::$toolkit_tabs[ $requested ] ) ? $requested : array_key_first( self::$toolkit_tabs );
-			$items[]   = [ 'baca-ai-toolkit', __( 'AI Toolkit', $td ), 'read', 'module', [ 'module' => $module ], true ];
+			$tab       = 'settings' === $module ? 'ai-toolkit' : '';
+			$items[]   = [ 'baca-ai-toolkit', __( 'AI Toolkit', $td ), $tab ? 'manage_options' : 'read', $tab ? 'dashboard' : 'module', [ 'module' => $module, 'tab' => $tab ], true ];
 		}
+		$items[] = [ 'baca-ai-usage', __( 'AI Usage', $td ), 'manage_options', 'dashboard', [ 'tab' => 'ai-usage' ], true ];
 		if ( $save ) {
 			$items[] = [ 'baca-conversations', __( 'Conversations', $td ), 'manage_options', 'dashboard', [ 'tab' => 'chat-sessions' ], true ];
 		}
-		$items[] = [ 'baca-settings', __( 'Toolkit Settings', $td ), 'manage_options', 'dashboard', [ 'tab' => 'ai-toolkit' ], true ];
 
 		foreach ( $items as $item ) {
 			list( $slug, $title, $cap, $type, $cfg ) = $item;
 			if ( 'baca' === $slug ) {
 				$callback = ''; // The top-level page already renders the dashboard.
 			} else {
-				$callback = 'module' === $type ? [ __CLASS__, 'render_module_page' ] : [ 'BACA_Chat_Assistant', 'render_dashboard_proxy' ];
+				$callback = 'baca-ai-toolkit' === $slug ? [ __CLASS__, 'render_module_page' ] : [ 'BACA_Chat_Assistant', 'render_dashboard_proxy' ];
 			}
 			$hook     = add_submenu_page( 'baca', $title . ' ‹ Botisst', $title, $cap, $slug, $callback );
 			if ( $hook ) {
@@ -157,6 +161,10 @@ class BACA_AI_Loader {
 		// Resolve old bookmarks before WordPress checks access to the requested menu page.
 		if ( 'admin.php' === $GLOBALS['pagenow'] ) {
 			$page = $GLOBALS['plugin_page'] ?? '';
+			if ( 'baca-ai-toolkit' === $page && 'usage' === ( $requested ?? '' ) && current_user_can( 'manage_options' ) ) {
+				wp_safe_redirect( admin_url( 'admin.php?page=baca-ai-usage' ) );
+				exit;
+			}
 			$dashboard_tabs = [
 				'baca-knowledge' => 'knowledge-base',
 				'baca-providers' => 'api-keys',
@@ -165,7 +173,7 @@ class BACA_AI_Loader {
 				wp_safe_redirect( admin_url( 'admin.php?page=baca#' . $dashboard_tabs[ $page ] ) );
 				exit;
 			}
-			foreach ( self::$toolkit_tabs as $module => $label ) {
+			foreach ( array_keys( self::$toolkit_tabs ) as $module ) {
 				if ( 'baca-' . $module === $page ) {
 					wp_safe_redirect( self::toolkit_url( $module ) );
 					exit;
@@ -179,23 +187,6 @@ class BACA_AI_Loader {
 	}
 
 	/**
-	 * Toolkit tools the current user can open, for the dashboard navigation.
-	 *
-	 * @return array[] Each item has id, label and url.
-	 */
-	public static function toolkit_links() {
-		$links = [];
-		foreach ( self::$toolkit_tabs as $module => $label ) {
-			$links[] = [
-				'id'    => $module,
-				'label' => $label,
-				'url'   => self::toolkit_url( $module ),
-			];
-		}
-		return $links;
-	}
-
-	/**
 	 * Render a module screen's mount point.
 	 *
 	 * @return void
@@ -203,14 +194,15 @@ class BACA_AI_Loader {
 	public static function render_module_page() {
 		$hook = get_current_screen() ? get_current_screen()->id : '';
 		$cfg  = self::$screens[ $hook ] ?? null;
-		if ( ! $cfg || 'module' !== $cfg['type'] ) {
+		if ( ! $cfg || 'baca-ai-toolkit' !== $cfg['slug'] ) {
 			return;
 		}
-		if ( ! BACA_AI_Settings::user_can( $cfg['module'] ) ) {
+		$is_settings = 'dashboard' === $cfg['type'];
+		if ( ! ( $is_settings ? current_user_can( 'manage_options' ) : BACA_AI_Settings::user_can( $cfg['module'] ) ) ) {
 			wp_die( esc_html__( 'You are not allowed to access this page.', 'botisst-ai-chat-assistant' ), 403 );
 		}
 		?>
-		<div class="baca-toolkit-screen">
+		<div class="baca-toolkit-screen<?php echo $is_settings ? ' baca-toolkit-screen--settings' : ''; ?>">
 			<header class="baca-toolkit-header">
 				<a class="baca-toolkit-brand" href="<?php echo esc_url( admin_url( 'admin.php?page=baca' ) ); ?>" aria-label="<?php esc_attr_e( 'Botisst dashboard', 'botisst-ai-chat-assistant' ); ?>">
 					<span class="dashicons dashicons-format-chat" aria-hidden="true"></span>
@@ -224,9 +216,15 @@ class BACA_AI_Loader {
 					<?php endforeach; ?>
 				</nav>
 			</header>
-			<div id="baca-ai-root" data-module="<?php echo esc_attr( $cfg['module'] ); ?>"></div>
+			<?php if ( $is_settings ) : ?>
+				<?php BACA_Chat_Assistant::render_dashboard_proxy(); ?>
+			<?php else : ?>
+				<div id="baca-ai-root" data-module="<?php echo esc_attr( $cfg['module'] ); ?>"></div>
+			<?php endif; ?>
 		</div>
-		<noscript><div class="notice notice-error"><p><?php esc_html_e( 'Botisst requires JavaScript to be enabled in your browser.', 'botisst-ai-chat-assistant' ); ?></p></div></noscript>
+		<?php if ( ! $is_settings ) : ?>
+			<noscript><div class="notice notice-error"><p><?php esc_html_e( 'Botisst requires JavaScript to be enabled in your browser.', 'botisst-ai-chat-assistant' ); ?></p></div></noscript>
+		<?php endif; ?>
 		<?php
 	}
 
@@ -348,7 +346,7 @@ class BACA_AI_Loader {
 			'nonce'    => wp_create_nonce( 'wp_rest' ),
 			'module'   => $module,
 			'post_id'  => $post_id,
-			'settings_url' => admin_url( 'admin.php?page=baca-settings' ),
+			'settings_url' => self::toolkit_url( 'settings' ),
 			'providers_url' => admin_url( 'admin.php?page=baca#api-keys' ),
 			'knowledge_url' => admin_url( 'admin.php?page=baca#knowledge-base' ),
 			'admin_url' => admin_url( '' ),

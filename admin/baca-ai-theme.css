@@ -37,6 +37,15 @@
 	background: var(--baca-bg);
 }
 
+.baca-toolkit-screen.baca-toolkit-screen--settings {
+	height: auto;
+	min-height: 0;
+}
+
+.baca-toolkit-screen--settings .baca-dashboard-wrapper {
+	min-height: 0;
+}
+
 .baca-toolkit-header {
 	display: flex;
 	align-items: center;
