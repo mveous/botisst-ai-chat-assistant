@@ -805,27 +805,27 @@ class BACA_AI_Service {
 	public static function http_error( $status, $message, array $args = [] ) {
 		$clean = self::redact( $message );
 		self::debug( sprintf( 'HTTP %d from %s: %s', $status, $args['provider'] ?? '?', $clean ) );
-		$detail = '' !== $clean ? ' ' . $clean : '';
+		$billing_issue = preg_match( '/\bbilling\b|outstanding balance|insufficient (?:funds|credits)|payment required/i', $message );
 
+		if ( 402 === $status || ( in_array( $status, [ 403, 429 ], true ) && $billing_issue ) ) {
+			return new BACA_AI_Exception( 'insufficient_credits', __( 'Check your AI provider’s billing or credit balance.', 'botisst-ai-chat-assistant' ), 402 );
+		}
 		if ( 401 === $status || 403 === $status ) {
-			return new BACA_AI_Exception( 'invalid_api_key', __( 'The AI provider rejected the API key. Check it under Botisst → API Keys.', 'botisst-ai-chat-assistant' ) . $detail, 401 === $status ? 401 : 403 );
+			return new BACA_AI_Exception( 'invalid_api_key', __( 'Check your provider key under Botisst → API Keys.', 'botisst-ai-chat-assistant' ), $status );
 		}
 		if ( 429 === $status ) {
 			if ( preg_match( '/quota|billing|credit|insufficient/i', $message ) ) {
-				return new BACA_AI_Exception( 'insufficient_credits', __( 'The provider account has insufficient credits or quota.', 'botisst-ai-chat-assistant' ) . $detail, 402 );
+				return new BACA_AI_Exception( 'insufficient_credits', __( 'Check your AI provider’s credits or usage quota.', 'botisst-ai-chat-assistant' ), 402 );
 			}
 			return new BACA_AI_Exception( 'provider_rate_limited', __( 'The AI provider rate limit was reached. Wait a moment and retry.', 'botisst-ai-chat-assistant' ), 429 );
 		}
-		if ( 402 === $status ) {
-			return new BACA_AI_Exception( 'insufficient_credits', __( 'The provider account has insufficient credits.', 'botisst-ai-chat-assistant' ) . $detail, 402 );
-		}
 		if ( 404 === $status ) {
-			return new BACA_AI_Exception( 'model_not_found', __( 'The selected model is not available for this API key.', 'botisst-ai-chat-assistant' ) . $detail, 404 );
+			return new BACA_AI_Exception( 'model_not_found', __( 'This model is unavailable. Choose another model.', 'botisst-ai-chat-assistant' ), 404 );
 		}
 		if ( 400 === $status || 422 === $status ) {
-			return new BACA_AI_Exception( 'bad_request', __( 'The provider rejected the request.', 'botisst-ai-chat-assistant' ) . $detail, 400 );
+			return new BACA_AI_Exception( 'bad_request', __( 'The provider rejected this request.', 'botisst-ai-chat-assistant' ), 400 );
 		}
-		return new BACA_AI_Exception( 'provider_error', __( 'The AI provider returned an error.', 'botisst-ai-chat-assistant' ) . $detail, 502 );
+		return new BACA_AI_Exception( 'provider_error', __( 'The AI provider returned an error. Try again shortly.', 'botisst-ai-chat-assistant' ), 502 );
 	}
 
 	/**

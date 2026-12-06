@@ -73,7 +73,13 @@ export default function Copilot() {
 	const [ error, setError ] = useState( '' );
 	const [ result, setResult ] = useState( null );
 	const [ note, setNote ] = useState( '' );
+	const [ openPanel, setOpenPanel ] = useState( null );
 	const lastRun = useRef( null );
+
+	const panelProps = ( panel ) => ( {
+		opened: openPanel === panel,
+		onToggle: () => setOpenPanel( ( current ) => current === panel ? null : panel ),
+	} );
 
 	useEffect( () => {
 		Promise.all( [ request( 'ai/bootstrap' ), request( 'ai/copilot/config' ) ] )
@@ -87,6 +93,7 @@ export default function Copilot() {
 
 	const run = useCallback(
 		async ( action, opts = {} ) => {
+			setOpenPanel( 'result' );
 			if ( ! sel.model ) {
 				setError( __( 'Choose a provider and model first.', 'botisst-ai-chat-assistant' ) );
 				return;
@@ -146,6 +153,7 @@ export default function Copilot() {
 		}
 		return bus.onRun( ( d ) => {
 			if ( d.images ) {
+				setOpenPanel( 'images' );
 				document.querySelector( '.baca-cp-images-anchor' )?.scrollIntoView?.();
 				return;
 			}
@@ -255,7 +263,7 @@ export default function Copilot() {
 								</div>
 							) }
 
-							<PanelBody title={ __( 'Model', 'botisst-ai-chat-assistant' ) } initialOpen={ false }>
+							<PanelBody title={ __( 'Model', 'botisst-ai-chat-assistant' ) } { ...panelProps( 'model' ) }>
 								<SelectControl
 									__nextHasNoMarginBottom
 									label={ __( 'Provider', 'botisst-ai-chat-assistant' ) }
@@ -272,7 +280,7 @@ export default function Copilot() {
 								/>
 							</PanelBody>
 
-							<PanelBody title={ __( 'Context to send', 'botisst-ai-chat-assistant' ) } initialOpen={ false }>
+							<PanelBody title={ __( 'Context to send', 'botisst-ai-chat-assistant' ) } { ...panelProps( 'context' ) }>
 								<p className="description">{ __( 'Only ticked items are sent to your AI provider.', 'botisst-ai-chat-assistant' ) }</p>
 								<div className="baca-cp-ctx">
 									{ [
@@ -288,7 +296,7 @@ export default function Copilot() {
 								</div>
 							</PanelBody>
 
-							<PanelBody title={ __( 'Tone & language', 'botisst-ai-chat-assistant' ) } initialOpen={ false }>
+							<PanelBody title={ __( 'Tone & language', 'botisst-ai-chat-assistant' ) } { ...panelProps( 'tone' ) }>
 								<SelectControl
 									__nextHasNoMarginBottom
 									label={ __( 'Tone', 'botisst-ai-chat-assistant' ) }
@@ -300,22 +308,21 @@ export default function Copilot() {
 								<TextControl __nextHasNoMarginBottom label={ __( 'Language', 'botisst-ai-chat-assistant' ) } help={ __( 'Leave empty to match the content. Also used as the translation target.', 'botisst-ai-chat-assistant' ) } value={ language } onChange={ setLanguage } placeholder="English, Español, Deutsch…" />
 							</PanelBody>
 
-							<div className="baca-cp-section">
-								<h3>{ __( 'Custom prompt', 'botisst-ai-chat-assistant' ) }</h3>
-								<TextareaControl __nextHasNoMarginBottom rows={ 3 } value={ prompt } onChange={ setPrompt } placeholder={ __( 'Describe what to write, or add extra instructions…', 'botisst-ai-chat-assistant' ) } />
+							<PanelBody title={ __( 'Custom prompt', 'botisst-ai-chat-assistant' ) } { ...panelProps( 'prompt' ) }>
+								<TextareaControl __nextHasNoMarginBottom rows={ 3 } aria-label={ __( 'Custom prompt', 'botisst-ai-chat-assistant' ) } value={ prompt } onChange={ setPrompt } placeholder={ __( 'Describe what to write, or add extra instructions…', 'botisst-ai-chat-assistant' ) } />
 								<div className="baca-cp-btnrow">
 									<Button variant="primary" isBusy={ busy } disabled={ busy || ! sel.model || ! prompt.trim() } onClick={ () => run( 'generate' ) }>{ __( 'Generate content', 'botisst-ai-chat-assistant' ) }</Button>
 								</div>
-							</div>
+							</PanelBody>
 
-							<PanelBody title={ __( 'Writing tools', 'botisst-ai-chat-assistant' ) } initialOpen>
+							<PanelBody title={ __( 'Writing tools', 'botisst-ai-chat-assistant' ) } { ...panelProps( 'writing' ) }>
 								<div className="baca-cp-actions">
 									{ groups.writing.filter( ( a ) => a.id !== 'generate' ).map( ( a ) => (
 										<Button key={ a.id } size="small" variant="secondary" disabled={ busy || ! sel.model } onClick={ () => run( a.id ) }>{ a.label }</Button>
 									) ) }
 								</div>
 							</PanelBody>
-							<PanelBody title={ __( 'SEO assistance', 'botisst-ai-chat-assistant' ) } initialOpen={ false }>
+							<PanelBody title={ __( 'SEO assistance', 'botisst-ai-chat-assistant' ) } { ...panelProps( 'seo' ) }>
 								<div className="baca-cp-actions">
 									{ groups.seo.map( ( a ) => (
 										<Button key={ a.id } size="small" variant="secondary" disabled={ busy || ! sel.model } onClick={ () => run( a.id ) }>{ a.label }</Button>
@@ -324,79 +331,80 @@ export default function Copilot() {
 								<p className="description">{ __( 'Suggestions are ideas, not guarantees of search rankings.', 'botisst-ai-chat-assistant' ) }</p>
 							</PanelBody>
 
-							<div className="baca-cp-section" aria-live="polite">
-								<h3>{ __( 'Result', 'botisst-ai-chat-assistant' ) }</h3>
-								{ busy && <p><Spinner /> { __( 'Generating…', 'botisst-ai-chat-assistant' ) }</p> }
-								{ error && <Notice status="error" onRemove={ () => setError( '' ) }>{ error }</Notice> }
-								{ note && <Notice status="success" onRemove={ () => setNote( '' ) }>{ note }</Notice> }
-								{ ! busy && ! result && ! error && <p className="description">{ __( 'Pick an action, or select text and use the AI button in the block toolbar. Results are previewed here before anything changes in your post.', 'botisst-ai-chat-assistant' ) }</p> }
-								{ result && ! busy && (
-									<>
-										{ result.format === 'markdown' && (
-											<>
-												<div className="baca-cp-preview"><Markdown>{ result.text }</Markdown></div>
-												<div className="baca-cp-btnrow">
-													<Button variant="primary" size="small" disabled={ ! canReplace } onClick={ doReplace } title={ canReplace ? '' : __( 'Select text or a block to replace.', 'botisst-ai-chat-assistant' ) }>{ result.usedSelection ? __( 'Replace selected text', 'botisst-ai-chat-assistant' ) : __( 'Replace block', 'botisst-ai-chat-assistant' ) }</Button>
-													<Button size="small" variant="secondary" onClick={ doInsert( 'before' ) }>{ __( 'Insert before', 'botisst-ai-chat-assistant' ) }</Button>
-													<Button size="small" variant="secondary" onClick={ doInsert( 'after' ) }>{ __( 'Insert after', 'botisst-ai-chat-assistant' ) }</Button>
-													<Button size="small" variant="secondary" onClick={ doInsert( 'end' ) }>{ __( 'Insert as new blocks', 'botisst-ai-chat-assistant' ) }</Button>
-												</div>
-												<div className="baca-cp-btnrow">
-													<Button size="small" variant="tertiary" onClick={ async () => setNote( ( await copyText( result.text ) ) ? __( 'Copied.', 'botisst-ai-chat-assistant' ) : __( 'Could not copy.', 'botisst-ai-chat-assistant' ) ) }>{ __( 'Copy', 'botisst-ai-chat-assistant' ) }</Button>
-													<Button size="small" variant="tertiary" onClick={ () => lastRun.current && run( lastRun.current.action, lastRun.current.opts ) }>{ __( 'Regenerate', 'botisst-ai-chat-assistant' ) }</Button>
-													<Button size="small" variant="tertiary" isDestructive onClick={ () => setResult( null ) }>{ __( 'Discard', 'botisst-ai-chat-assistant' ) }</Button>
-												</div>
-											</>
-										) }
-										{ result.format === 'json' && (
-											<>
-												<ul className="baca-cp-list">
-													{ result.items.map( ( it, i ) => (
-														<li key={ i }>
-															<span>{ it }</span>
-															<span style={ { display: 'flex', gap: 4, flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' } }>
-																<Button size="small" variant="tertiary" onClick={ async () => setNote( ( await copyText( it ) ) ? __( 'Copied.', 'botisst-ai-chat-assistant' ) : '' ) }>{ __( 'Copy', 'botisst-ai-chat-assistant' ) }</Button>
-																{ ( jsonActions[ result.action ] || [] ).map( ( [ k, label ] ) => <Button key={ k } size="small" variant="secondary" onClick={ applyAs( k, it ) }>{ label }</Button> ) }
-															</span>
-														</li>
-													) ) }
-												</ul>
-												<div className="baca-cp-btnrow">
-													<Button size="small" variant="tertiary" onClick={ () => lastRun.current && run( lastRun.current.action, lastRun.current.opts ) }>{ __( 'Regenerate', 'botisst-ai-chat-assistant' ) }</Button>
-													<Button size="small" variant="tertiary" isDestructive onClick={ () => setResult( null ) }>{ __( 'Discard', 'botisst-ai-chat-assistant' ) }</Button>
-												</div>
-											</>
-										) }
-										{ result.format === 'links' && (
-											<>
-												{ ! result.items.length && <p className="description">{ __( 'No related published content was found.', 'botisst-ai-chat-assistant' ) }</p> }
-												<ul className="baca-cp-list">
-													{ result.items.map( ( it, i ) => (
-														<li key={ i }>
-															<a href={ it.url } target="_blank" rel="noopener noreferrer">{ it.title }</a>
-															<Button size="small" variant="tertiary" onClick={ async () => setNote( ( await copyText( it.url ) ) ? __( 'Link copied.', 'botisst-ai-chat-assistant' ) : '' ) }>{ __( 'Copy link', 'botisst-ai-chat-assistant' ) }</Button>
-														</li>
-													) ) }
-												</ul>
-											</>
-										) }
-										<p className="description" style={ { marginTop: 8 } }>
-											{ result.model && <>{ result.provider } / { result.model } · </> }
-											{ result.usage ? `${ fmtTokens( result.usage.input_tokens ) } → ${ fmtTokens( result.usage.output_tokens ) } ${ __( 'tokens', 'botisst-ai-chat-assistant' ) } · ` : '' }
-											{ fmtMs( result.duration_ms ) }
-											{ result.cost !== null && result.cost !== undefined ? ` · ${ fmtCost( result.cost ) }` : '' }
-											<br />
-											{ __( 'Sent:', 'botisst-ai-chat-assistant' ) } { result.sentContext.length ? result.sentContext.join( ', ' ) : __( 'your prompt only', 'botisst-ai-chat-assistant' ) }
-										</p>
-										{ result.sources?.length > 0 && (
-											<p className="description">{ __( 'Knowledge used:', 'botisst-ai-chat-assistant' ) } { result.sources.map( ( s ) => s.title ).join( ', ' ) }</p>
-										) }
-									</>
-								) }
-							</div>
+							<PanelBody title={ __( 'Result', 'botisst-ai-chat-assistant' ) } { ...panelProps( 'result' ) }>
+								<div aria-live="polite">
+									{ busy && <p><Spinner /> { __( 'Generating…', 'botisst-ai-chat-assistant' ) }</p> }
+									{ error && <Notice status="error" onRemove={ () => setError( '' ) }>{ error }</Notice> }
+									{ note && <Notice status="success" onRemove={ () => setNote( '' ) }>{ note }</Notice> }
+									{ ! busy && ! result && ! error && <p className="description">{ __( 'Pick an action, or select text and use the AI button in the block toolbar. Results are previewed here before anything changes in your post.', 'botisst-ai-chat-assistant' ) }</p> }
+									{ result && ! busy && (
+										<>
+											{ result.format === 'markdown' && (
+												<>
+													<div className="baca-cp-preview"><Markdown>{ result.text }</Markdown></div>
+													<div className="baca-cp-btnrow">
+														<Button variant="primary" size="small" disabled={ ! canReplace } onClick={ doReplace } title={ canReplace ? '' : __( 'Select text or a block to replace.', 'botisst-ai-chat-assistant' ) }>{ result.usedSelection ? __( 'Replace selected text', 'botisst-ai-chat-assistant' ) : __( 'Replace block', 'botisst-ai-chat-assistant' ) }</Button>
+														<Button size="small" variant="secondary" onClick={ doInsert( 'before' ) }>{ __( 'Insert before', 'botisst-ai-chat-assistant' ) }</Button>
+														<Button size="small" variant="secondary" onClick={ doInsert( 'after' ) }>{ __( 'Insert after', 'botisst-ai-chat-assistant' ) }</Button>
+														<Button size="small" variant="secondary" onClick={ doInsert( 'end' ) }>{ __( 'Insert as new blocks', 'botisst-ai-chat-assistant' ) }</Button>
+													</div>
+													<div className="baca-cp-btnrow">
+														<Button size="small" variant="tertiary" onClick={ async () => setNote( ( await copyText( result.text ) ) ? __( 'Copied.', 'botisst-ai-chat-assistant' ) : __( 'Could not copy.', 'botisst-ai-chat-assistant' ) ) }>{ __( 'Copy', 'botisst-ai-chat-assistant' ) }</Button>
+														<Button size="small" variant="tertiary" onClick={ () => lastRun.current && run( lastRun.current.action, lastRun.current.opts ) }>{ __( 'Regenerate', 'botisst-ai-chat-assistant' ) }</Button>
+														<Button size="small" variant="tertiary" isDestructive onClick={ () => setResult( null ) }>{ __( 'Discard', 'botisst-ai-chat-assistant' ) }</Button>
+													</div>
+												</>
+											) }
+											{ result.format === 'json' && (
+												<>
+													<ul className="baca-cp-list">
+														{ result.items.map( ( it, i ) => (
+															<li key={ i }>
+																<span>{ it }</span>
+																<span style={ { display: 'flex', gap: 4, flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' } }>
+																	<Button size="small" variant="tertiary" onClick={ async () => setNote( ( await copyText( it ) ) ? __( 'Copied.', 'botisst-ai-chat-assistant' ) : '' ) }>{ __( 'Copy', 'botisst-ai-chat-assistant' ) }</Button>
+																	{ ( jsonActions[ result.action ] || [] ).map( ( [ k, label ] ) => <Button key={ k } size="small" variant="secondary" onClick={ applyAs( k, it ) }>{ label }</Button> ) }
+																</span>
+															</li>
+														) ) }
+													</ul>
+													<div className="baca-cp-btnrow">
+														<Button size="small" variant="tertiary" onClick={ () => lastRun.current && run( lastRun.current.action, lastRun.current.opts ) }>{ __( 'Regenerate', 'botisst-ai-chat-assistant' ) }</Button>
+														<Button size="small" variant="tertiary" isDestructive onClick={ () => setResult( null ) }>{ __( 'Discard', 'botisst-ai-chat-assistant' ) }</Button>
+													</div>
+												</>
+											) }
+											{ result.format === 'links' && (
+												<>
+													{ ! result.items.length && <p className="description">{ __( 'No related published content was found.', 'botisst-ai-chat-assistant' ) }</p> }
+													<ul className="baca-cp-list">
+														{ result.items.map( ( it, i ) => (
+															<li key={ i }>
+																<a href={ it.url } target="_blank" rel="noopener noreferrer">{ it.title }</a>
+																<Button size="small" variant="tertiary" onClick={ async () => setNote( ( await copyText( it.url ) ) ? __( 'Link copied.', 'botisst-ai-chat-assistant' ) : '' ) }>{ __( 'Copy link', 'botisst-ai-chat-assistant' ) }</Button>
+															</li>
+														) ) }
+													</ul>
+												</>
+											) }
+											<p className="description" style={ { marginTop: 8 } }>
+												{ result.model && <>{ result.provider } / { result.model } · </> }
+												{ result.usage ? `${ fmtTokens( result.usage.input_tokens ) } → ${ fmtTokens( result.usage.output_tokens ) } ${ __( 'tokens', 'botisst-ai-chat-assistant' ) } · ` : '' }
+												{ fmtMs( result.duration_ms ) }
+												{ result.cost !== null && result.cost !== undefined ? ` · ${ fmtCost( result.cost ) }` : '' }
+												<br />
+												{ __( 'Sent:', 'botisst-ai-chat-assistant' ) } { result.sentContext.length ? result.sentContext.join( ', ' ) : __( 'your prompt only', 'botisst-ai-chat-assistant' ) }
+											</p>
+											{ result.sources?.length > 0 && (
+												<p className="description">{ __( 'Knowledge used:', 'botisst-ai-chat-assistant' ) } { result.sources.map( ( s ) => s.title ).join( ', ' ) }</p>
+											) }
+										</>
+									) }
+								</div>
+							</PanelBody>
 
 							<div className="baca-cp-images-anchor" />
-							<CopilotImages boot={ boot } cfg={ cfg } getContext={ collectContext } textSel={ sel } />
+							<CopilotImages boot={ boot } cfg={ cfg } getContext={ collectContext } textSel={ sel } panelProps={ panelProps( 'images' ) } />
 						</>
 					) }
 				</div>

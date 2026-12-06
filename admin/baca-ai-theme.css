@@ -109,6 +109,130 @@
 	outline-offset: 1px;
 }
 
+/* Keep the editor's focus color on Copilot accordion headers. */
+.baca-cp {
+	padding: 12px;
+}
+
+.baca-cp > .components-panel__body {
+	margin: 0 0 8px;
+	border: 1px solid var(--baca-border);
+	border-radius: var(--baca-radius);
+	background: var(--baca-card-bg);
+	overflow: hidden;
+}
+
+.baca-cp > .components-panel__body.is-opened {
+	padding: 12px;
+}
+
+.baca-cp > .components-panel__body.is-opened > .components-panel__body-title {
+	margin: -12px -12px 12px;
+	border-block-end: 1px solid var(--baca-border);
+}
+
+.baca-cp .components-panel__body-toggle.components-button {
+	min-height: 44px;
+	padding-block: 10px;
+}
+
+.baca-cp .components-panel__body-toggle.components-button:focus:not(:focus-visible) {
+	outline: none;
+	box-shadow: none;
+}
+
+.baca-cp .components-panel__body-toggle.components-button:focus-visible {
+	outline: 2px solid var(--wp-admin-theme-color, var(--baca-primary));
+	outline-offset: -2px;
+	box-shadow: none;
+}
+
+.baca-cp .components-panel__body :is(input[type="text"], select, textarea) {
+	min-width: 0;
+	max-width: 100%;
+	border: 1px solid var(--baca-control-border);
+	border-radius: var(--baca-radius-sm);
+	background-color: var(--baca-card-bg);
+	color: var(--baca-text);
+	font-size: 13px;
+}
+
+.baca-cp .components-panel__body :is(input[type="text"], select) {
+	min-height: 36px;
+}
+
+.baca-cp .components-panel__body textarea {
+	padding: 9px 10px;
+	line-height: 1.5;
+	resize: vertical;
+}
+
+.baca-cp .components-panel__body :is(input[type="text"], select, textarea):focus {
+	border-color: var(--baca-primary);
+	box-shadow: 0 0 0 1px var(--baca-primary);
+}
+
+/* These controls already draw their own rounded border and focus ring. */
+.baca-cp .components-panel__body :is(input[type="text"], select) ~ .components-input-control__backdrop {
+	border: 0;
+	box-shadow: none;
+}
+
+.baca-cp .components-panel__body :is(.components-base-control__label, .components-input-control__label) {
+	color: var(--baca-text);
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: normal;
+	text-transform: none;
+}
+
+.baca-cp .components-panel__body > .components-base-control + .components-base-control,
+.baca-cp .baca-cp-btnrow + .components-base-control {
+	margin-block-start: 10px;
+}
+
+.baca-cp .components-panel__body :is(.description, .components-base-control__help) {
+	color: var(--baca-text-muted);
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+
+.baca-cp .baca-cp-ctx {
+	display: grid;
+	gap: 6px;
+}
+
+.baca-cp .baca-cp-ctx > .components-base-control {
+	padding: 7px 8px;
+	border: 1px solid var(--baca-border-soft);
+	border-radius: var(--baca-radius-sm);
+	background: var(--baca-subtle);
+}
+
+.baca-cp :is(.baca-cp-actions, .baca-cp-btnrow, .baca-cp-list) .components-button {
+	max-width: 100%;
+	min-height: 32px;
+	height: auto;
+	padding-block: 5px;
+	border-radius: var(--baca-radius-sm);
+	white-space: normal;
+	text-align: start;
+}
+
+.baca-cp .baca-cp-preview {
+	padding: 12px;
+	border-color: var(--baca-border);
+	background: var(--baca-subtle);
+	box-shadow: none;
+	overflow-wrap: anywhere;
+}
+
+.baca-cp .baca-cp-list li {
+	flex-wrap: wrap;
+	border-color: var(--baca-border-soft);
+	overflow-wrap: anywhere;
+}
+
 #baca-ai-root {
 	flex: 1;
 	min-height: 0;

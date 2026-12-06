@@ -9,7 +9,7 @@ import { applyImage } from './editor';
  * backend (ai/images/*): history, Media Library saving and cost tracking are
  * identical to the standalone studio.
  */
-export default function CopilotImages( { boot, cfg, getContext, textSel } ) {
+export default function CopilotImages( { boot, cfg, getContext, textSel, panelProps } ) {
 	const imageModels = useMemo(
 		() => boot.providers.filter( ( p ) => p.configured ).flatMap( ( p ) => ( boot.models[ p.id ] || [] ).filter( ( m ) => m.image ).map( ( m ) => ( { ...m, provider: p.id, label: `${ p.label }: ${ m.name || m.id }` } ) ) ),
 		[ boot ]
@@ -41,7 +41,7 @@ export default function CopilotImages( { boot, cfg, getContext, textSel } ) {
 
 	if ( ! imageModels.length ) {
 		return (
-			<PanelBody title={ __( 'AI Images', 'botisst-ai-chat-assistant' ) } initialOpen={ false }>
+			<PanelBody title={ __( 'AI Images', 'botisst-ai-chat-assistant' ) } { ...panelProps }>
 				<p className="description">{ __( 'No image-capable model is available for your configured providers.', 'botisst-ai-chat-assistant' ) }</p>
 			</PanelBody>
 		);
@@ -103,7 +103,7 @@ export default function CopilotImages( { boot, cfg, getContext, textSel } ) {
 	};
 
 	return (
-		<PanelBody title={ __( 'AI Images', 'botisst-ai-chat-assistant' ) } initialOpen={ false }>
+		<PanelBody title={ __( 'AI Images', 'botisst-ai-chat-assistant' ) } { ...panelProps }>
 			<SelectControl __nextHasNoMarginBottom label={ __( 'Image model', 'botisst-ai-chat-assistant' ) } value={ key } options={ imageModels.map( ( m ) => ( { value: `${ m.provider }|${ m.id }`, label: m.label } ) ) } onChange={ setKey } />
 			<div className="baca-cp-btnrow">
 				<Button size="small" variant="secondary" onClick={ () => fromText( 'selection' ) }>{ __( 'From selected text', 'botisst-ai-chat-assistant' ) }</Button>
