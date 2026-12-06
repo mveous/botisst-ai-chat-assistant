@@ -603,6 +603,141 @@ body.baca-ai-admin :is(.baca-admin-layout, .baca-toolkit-screen) {
 	outline-offset: 1px;
 }
 
+/* ---------- Setup notice on the WordPress Plugins screen ---------- */
+.notice.baca-setup-notice {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.875rem;
+	margin: 1rem 0;
+	padding: 1rem 1.125rem;
+	border: 1px solid var(--baca-border);
+	border-inline-start: 4px solid var(--baca-primary);
+	border-radius: var(--baca-radius-sm);
+	background: var(--baca-card-bg);
+	box-shadow: var(--baca-shadow-sm);
+}
+
+.baca-setup-notice__icon.dashicons {
+	display: grid;
+	flex-shrink: 0;
+	place-items: center;
+	width: 2.5rem;
+	height: 2.5rem;
+	border-radius: var(--baca-radius-sm);
+	background: var(--baca-active);
+	color: var(--baca-primary);
+	font-size: 1.25rem;
+}
+
+.baca-setup-notice__body {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.notice.baca-setup-notice p {
+	margin: 0;
+	padding: 0;
+}
+
+.notice.baca-setup-notice .baca-setup-notice__title {
+	color: var(--baca-text);
+	font-size: 0.9375rem;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+.notice.baca-setup-notice .baca-setup-notice__text {
+	margin-block-start: 0.125rem;
+	color: var(--baca-text-muted);
+	font-size: 0.8125rem;
+	line-height: 1.5;
+}
+
+.baca-setup-notice__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	margin-block-start: 0.75rem;
+}
+
+.baca-setup-notice .baca-setup-notice__btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 34px;
+	padding: 0 0.875rem;
+	border: 1px solid transparent;
+	border-radius: var(--baca-radius-sm);
+	background: transparent;
+	font: inherit;
+	font-size: 0.8125rem;
+	font-weight: 600;
+	line-height: 1;
+	text-decoration: none;
+	cursor: pointer;
+	transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.baca-setup-notice .baca-setup-notice__btn:focus-visible {
+	outline: 2px solid var(--baca-primary);
+	outline-offset: 2px;
+	box-shadow: none;
+}
+
+.baca-setup-notice__btn.is-primary {
+	background: var(--baca-primary);
+	color: #fff;
+}
+
+.baca-setup-notice__btn.is-primary:hover {
+	background: var(--baca-primary-hover);
+	color: #fff;
+}
+
+.baca-setup-notice__btn.is-secondary {
+	border-color: var(--baca-control-border);
+	background: var(--baca-card-bg);
+	color: var(--baca-text);
+}
+
+.baca-setup-notice__btn.is-secondary:hover {
+	border-color: var(--baca-primary);
+	color: var(--baca-active-text);
+}
+
+.baca-setup-notice__btn.is-link {
+	padding-inline: 0.5rem;
+	color: var(--baca-text-muted);
+}
+
+.baca-setup-notice__btn.is-link:hover:not(:disabled) {
+	background: var(--baca-subtle);
+	color: var(--baca-text);
+}
+
+.baca-setup-notice__btn:disabled {
+	cursor: default;
+	opacity: 0.6;
+}
+
+@media (max-width: 600px) {
+	.baca-setup-notice__icon.dashicons {
+		display: none;
+	}
+
+	.baca-setup-notice__actions .is-primary,
+	.baca-setup-notice__actions .is-secondary {
+		flex: 1 1 10rem;
+		min-height: 40px;
+	}
+
+	.baca-setup-notice__actions .is-link {
+		flex: 1 1 100%;
+		min-height: 40px;
+	}
+}
+
 :is(.baca-dashboard-wrapper, .baca-wizard-modal, .baca-ai-root, .baca-cp, .baca-dialog) .baca-btn-primary {
 	background: var(--baca-primary);
 	color: #fff;

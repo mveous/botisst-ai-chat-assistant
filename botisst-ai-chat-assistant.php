@@ -188,7 +188,10 @@ if (!class_exists('BACA_Chat_Assistant')):
 		{
 			$is_wizard_pending = get_option('baca_setup_wizard_status') !== 'completed';
 			$is_dashboard_screen = 'toplevel_page_baca' === $hook || in_array($hook, BACA_AI_Loader::dashboard_hooks(), true);
-			if (!current_user_can('manage_options') || (!$is_dashboard_screen && !$is_wizard_pending)) {
+			// Outside Botisst's own screens the setup wizard is only offered from
+			// the Plugins screen (via the setup notice), so only load it there.
+			$can_offer_wizard = $is_wizard_pending && ('plugins.php' === $hook || BACA_AI_Loader::is_admin_screen());
+			if (!current_user_can('manage_options') || (!$is_dashboard_screen && !$can_offer_wizard)) {
 				return;
 			}
 
@@ -242,13 +245,14 @@ if (!class_exists('BACA_Chat_Assistant')):
 		}
 
 		/**
-		 * Render Setup Wizard notice on standard admin pages if pending.
+		 * Render Setup Wizard notice on the Plugins screen if pending.
 		 *
 		 * @return void
 		 */
 		public function baca_render_setup_wizard_notice()
 		{
-			if (!current_user_can('manage_options') || BACA_AI_Loader::is_admin_screen()) {
+			$screen = get_current_screen();
+			if (!current_user_can('manage_options') || !$screen || 'plugins' !== $screen->id) {
 				return;
 			}
 
@@ -261,28 +265,37 @@ if (!class_exists('BACA_Chat_Assistant')):
 					'baca_wizard_status',
 					'baca_wizard_status_nonce'
 				);
-				echo '<div class="notice notice-warning is-dismissible baca-setup-notice">';
-				echo '<p>' . sprintf(
-					/* translators: 1: run wizard link open tag, 2: link close tag, 3: dashboard link open tag, 4: link close tag */
-					esc_html__('Your chatbot is almost ready! %1$sRun the Setup Wizard%2$s for a guided setup, or %3$sgo to the plugin dashboard%4$s to configure it manually.', 'botisst-ai-chat-assistant'),
-					'<a href="#" class="baca-run-wizard-trigger">',
-					'</a>',
-					'<a href="' . esc_url($dashboard_link) . '">',
-					'</a>'
-				) . '</p>';
-				echo '<div id="baca-wizard-standalone-root"></div>';
 				?>
-				<script type="text/javascript">
-					jQuery(document).ready(function ($) {
-						$(document).on('click', '.baca-setup-notice .notice-dismiss', function () {
-							wp.ajax.post('baca_dismiss_setup_notice', {
-								_wpnonce: '<?php echo esc_js(wp_create_nonce('baca_dismiss_notice_nonce')); ?>'
+				<div class="notice baca-setup-notice">
+					<span class="baca-setup-notice__icon dashicons dashicons-format-chat" aria-hidden="true"></span>
+					<div class="baca-setup-notice__body">
+						<p class="baca-setup-notice__title"><?php esc_html_e('Your chatbot is almost ready!', 'botisst-ai-chat-assistant'); ?></p>
+						<p class="baca-setup-notice__text"><?php esc_html_e('Run the setup wizard for a guided setup, or go to the plugin dashboard to configure it manually.', 'botisst-ai-chat-assistant'); ?></p>
+						<div class="baca-setup-notice__actions">
+							<button type="button" class="baca-setup-notice__btn is-primary baca-run-wizard-trigger"><?php esc_html_e('Run setup wizard', 'botisst-ai-chat-assistant'); ?></button>
+							<a class="baca-setup-notice__btn is-secondary" href="<?php echo esc_url($dashboard_link); ?>"><?php esc_html_e('Go to dashboard', 'botisst-ai-chat-assistant'); ?></a>
+							<button type="button" class="baca-setup-notice__btn is-link baca-setup-notice__no-thanks"><?php esc_html_e('No thanks', 'botisst-ai-chat-assistant'); ?></button>
+						</div>
+					</div>
+					<div id="baca-wizard-standalone-root"></div>
+					<script type="text/javascript">
+						jQuery(function ($) {
+							$(document).on('click', '.baca-setup-notice__no-thanks', function () {
+								var $notice = $(this).closest('.baca-setup-notice');
+								$(this).prop('disabled', true);
+								$.post(ajaxurl, {
+									action: 'baca_dismiss_setup_notice',
+									_wpnonce: '<?php echo esc_js(wp_create_nonce('baca_dismiss_notice_nonce')); ?>'
+								}).done(function () {
+									$notice.fadeOut(200, function () { $notice.remove(); });
+								}).fail(function () {
+									$notice.find('.baca-setup-notice__no-thanks').prop('disabled', false);
+								});
 							});
 						});
-					});
-				</script>
+					</script>
+				</div>
 				<?php
-				echo '</div>';
 			}
 		}
 
