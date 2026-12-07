@@ -133,38 +133,37 @@ class BACA_AI_Loader {
 		if ( empty( $GLOBALS['admin_page_hooks']['baca'] ) ) {
 			return; // Parent menu missing (e.g. user lacks manage_options).
 		}
-		$td       = 'botisst-ai-chat-assistant';
 		$settings = BACA_Settings_Handler::baca_get_all_settings();
 		$save     = ! empty( $settings['chatbot']['save_chat'] );
 
 		$items = [];
 		// Dashboard (slug 'baca' keeps the original URL).
-		$items[] = [ 'baca', __( 'Botisst', $td ), 'manage_options', 'dashboard', [ 'tab' => 'api-keys' ] ];
+		$items[] = [ 'baca', __( 'Botisst', 'botisst-ai-chat-assistant' ), 'manage_options', 'dashboard', [ 'tab' => 'api-keys' ] ];
 		if ( BACA_AI_Settings::module_enabled( 'chatbot' ) ) {
-			$items[] = [ 'baca-chatbot', __( 'AI Chatbot', $td ), 'manage_options', 'dashboard', [ 'tab' => 'chatbot-settings' ] ];
+			$items[] = [ 'baca-chatbot', __( 'AI Chatbot', 'botisst-ai-chat-assistant' ), 'manage_options', 'dashboard', [ 'tab' => 'chatbot-settings' ] ];
 		}
 		foreach ( [
-			'playground' => __( 'Playground', $td ),
-			'images'     => __( 'Image Generator', $td ),
-			'workspace'  => __( 'Workspace', $td ),
+			'playground' => __( 'Playground', 'botisst-ai-chat-assistant' ),
+			'images'     => __( 'Image Generator', 'botisst-ai-chat-assistant' ),
+			'workspace'  => __( 'Workspace', 'botisst-ai-chat-assistant' ),
 		] as $module => $label ) {
 			if ( BACA_AI_Settings::user_can( $module ) ) {
 				self::$toolkit_tabs[ $module ] = $label;
 			}
 		}
 		if ( current_user_can( 'manage_options' ) ) {
-			self::$toolkit_tabs['settings'] = __( 'Toolkit Settings', $td );
+			self::$toolkit_tabs['settings'] = __( 'Toolkit Settings', 'botisst-ai-chat-assistant' );
 		}
 		if ( self::$toolkit_tabs ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only tab navigation.
 			$requested = isset( $_GET['tool'] ) && is_string( $_GET['tool'] ) ? sanitize_key( wp_unslash( $_GET['tool'] ) ) : '';
 			$module    = isset( self::$toolkit_tabs[ $requested ] ) ? $requested : array_key_first( self::$toolkit_tabs );
 			$tab       = 'settings' === $module ? 'ai-toolkit' : '';
-			$items[]   = [ 'baca-ai-toolkit', __( 'AI Toolkit', $td ), $tab ? 'manage_options' : 'read', $tab ? 'dashboard' : 'module', [ 'module' => $module, 'tab' => $tab ] ];
+			$items[]   = [ 'baca-ai-toolkit', __( 'AI Toolkit', 'botisst-ai-chat-assistant' ), $tab ? 'manage_options' : 'read', $tab ? 'dashboard' : 'module', [ 'module' => $module, 'tab' => $tab ] ];
 		}
-		$items[] = [ 'baca-ai-usage', __( 'AI Usage', $td ), 'manage_options', 'dashboard', [ 'tab' => 'ai-usage' ] ];
+		$items[] = [ 'baca-ai-usage', __( 'AI Usage', 'botisst-ai-chat-assistant' ), 'manage_options', 'dashboard', [ 'tab' => 'ai-usage' ] ];
 		if ( $save ) {
-			$items[] = [ 'baca-conversations', __( 'Conversations', $td ), 'manage_options', 'dashboard', [ 'tab' => 'chat-sessions' ] ];
+			$items[] = [ 'baca-conversations', __( 'Conversations', 'botisst-ai-chat-assistant' ), 'manage_options', 'dashboard', [ 'tab' => 'chat-sessions' ] ];
 		}
 
 		foreach ( $items as $item ) {
@@ -183,7 +182,7 @@ class BACA_AI_Loader {
 		self::$screens['toplevel_page_baca'] = [ 'type' => 'dashboard', 'tab' => 'api-keys', 'slug' => 'baca' ];
 
 		if ( self::setup_is_pending() ) {
-			$setup = __( 'Setup', $td );
+			$setup = __( 'Setup', 'botisst-ai-chat-assistant' );
 			$hook  = add_submenu_page( 'baca', $setup . ' ‹ Botisst', $setup, 'manage_options', 'baca-setup', [ 'BACA_Chat_Assistant', 'render_dashboard_proxy' ] );
 			if ( $hook ) {
 				add_action( 'load-' . $hook, [ __CLASS__, 'open_setup_wizard' ] );

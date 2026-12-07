@@ -93,6 +93,7 @@ class BACA_AI_Service {
 	public static function adapter( $provider ) {
 		$adapters = self::adapters();
 		if ( ! isset( $adapters[ $provider ] ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw new BACA_AI_Exception( 'unknown_provider', __( 'Unknown AI provider.', 'botisst-ai-chat-assistant' ), 400 );
 		}
 		return $adapters[ $provider ];
@@ -125,6 +126,7 @@ class BACA_AI_Service {
 	public static function api_key( $provider ) {
 		$key = (string) BACA_Key_Store::get_provider_key( $provider );
 		if ( '' === $key ) {
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw new BACA_AI_Exception(
 				'missing_api_key',
 				sprintf(
@@ -134,6 +136,7 @@ class BACA_AI_Service {
 				),
 				400
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 		return $key;
 	}
@@ -305,14 +308,17 @@ class BACA_AI_Service {
 			}
 		}
 		if ( '' === $provider ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw new BACA_AI_Exception( 'missing_api_key', __( 'No AI provider is configured. Add an API key under Botisst → API Keys.', 'botisst-ai-chat-assistant' ), 400 );
 		}
 		$adapter = self::adapter( $provider );
 		$model   = sanitize_text_field( $raw['model'] ?? '' );
 		if ( '' === $model ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw new BACA_AI_Exception( 'missing_model', __( 'Select a model.', 'botisst-ai-chat-assistant' ), 400 );
 		}
 		if ( ! preg_match( '/^[A-Za-z0-9._:\/-]{1,120}$/', $model ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw new BACA_AI_Exception( 'invalid_model', __( 'Invalid model identifier.', 'botisst-ai-chat-assistant' ), 400 );
 		}
 
@@ -330,6 +336,7 @@ class BACA_AI_Service {
 			$messages[] = [ 'role' => $role, 'content' => $content, 'attachments' => $atts ];
 		}
 		if ( ! $messages || 'user' !== $messages[ count( $messages ) - 1 ]['role'] ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw new BACA_AI_Exception( 'empty_prompt', __( 'Enter a message to send.', 'botisst-ai-chat-assistant' ), 400 );
 		}
 
@@ -407,9 +414,11 @@ class BACA_AI_Service {
 			if ( isset( $item['text'] ) && in_array( $ext, $text_ext, true ) ) {
 				$text = (string) $item['text'];
 				if ( strlen( $text ) > 200000 ) {
+					// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 					throw new BACA_AI_Exception( 'attachment_too_large', __( 'A text attachment is too large (limit 200 KB of text).', 'botisst-ai-chat-assistant' ), 413 );
 				}
 				if ( ! wp_check_invalid_utf8( $text, true ) && '' !== $text ) {
+					// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 					throw new BACA_AI_Exception( 'invalid_attachment', __( 'Attachment is not valid UTF-8 text.', 'botisst-ai-chat-assistant' ), 400 );
 				}
 				$out[] = [ 'type' => 'text', 'name' => $name, 'text' => $text, 'mime' => 'text/plain' ];
@@ -422,10 +431,12 @@ class BACA_AI_Service {
 			}
 			$bin = base64_decode( $data, true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- Validating user-supplied upload payload.
 			if ( false === $bin ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 				throw new BACA_AI_Exception( 'invalid_attachment', __( 'Attachment could not be decoded.', 'botisst-ai-chat-assistant' ), 400 );
 			}
 			$total += strlen( $bin );
 			if ( strlen( $bin ) > $max_bytes || $total > $max_bytes * 2 ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 				throw new BACA_AI_Exception( 'attachment_too_large', __( 'Attachment exceeds the maximum upload size.', 'botisst-ai-chat-assistant' ), 413 );
 			}
 			$mime = '';
@@ -439,6 +450,7 @@ class BACA_AI_Service {
 			} elseif ( 'application/pdf' === $mime ) {
 				$out[] = [ 'type' => 'file', 'name' => $name, 'mime' => $mime, 'data' => $data ];
 			} else {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 				throw new BACA_AI_Exception( 'unsupported_attachment', __( 'Unsupported attachment type. Allowed: images (PNG, JPEG, WebP, GIF), PDF and plain-text files.', 'botisst-ai-chat-assistant' ), 415 );
 			}
 		}
@@ -501,6 +513,7 @@ class BACA_AI_Service {
 
 		if ( is_wp_error( $response ) ) {
 			self::log_usage( $args, null, $ms, 'error' );
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw self::network_error( $response->get_error_message() );
 		}
 		$status = (int) wp_remote_retrieve_response_code( $response );
@@ -508,12 +521,14 @@ class BACA_AI_Service {
 		$data   = is_array( $data ) ? $data : [];
 		if ( $status < 200 || $status >= 300 ) {
 			self::log_usage( $args, null, $ms, 'error' );
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw self::http_error( $status, $adapter->parse_error( $data ), $args );
 		}
 
 		$parsed = $adapter->parse_chat_response( $data );
 		if ( '' === trim( $parsed['text'] ) ) {
 			self::log_usage( $args, $parsed['usage'], $ms, 'empty' );
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw self::empty_error( $parsed['finish'] );
 		}
 		self::log_usage( $args, $parsed['usage'], $ms, 'ok' );
@@ -645,23 +660,27 @@ class BACA_AI_Service {
 		if ( $status >= 400 ) {
 			$data = json_decode( $raw, true );
 			self::log_usage( $args, null, $ms, 'error' );
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw self::http_error( $status, is_array( $data ) ? $adapter->parse_error( $data ) : '', $args );
 		}
 		if ( $errno && ! connection_aborted() ) {
 			self::log_usage( $args, $usage, $ms, 'error' );
 			if ( $started && '' !== $text ) {
-				// Interrupted mid-stream: surface partial output as an error-flagged result.
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 				throw new BACA_AI_Exception( 'stream_interrupted', __( 'The response stream was interrupted. Partial output was kept.', 'botisst-ai-chat-assistant' ), 502 );
 			}
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw self::network_error( $error );
 		}
 		if ( ! $ended && ! connection_aborted() && $started ) {
 			// The connection closed without a finish reason / [DONE]: the output is truncated.
 			self::log_usage( $args, $usage, $ms, 'error' );
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw new BACA_AI_Exception( 'stream_interrupted', __( 'The response stream was cut off before it finished. Partial output was kept.', 'botisst-ai-chat-assistant' ), 502 );
 		}
 		if ( '' === trim( $text ) && ! connection_aborted() ) {
 			self::log_usage( $args, $usage, $ms, 'empty' );
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw self::empty_error( $finish );
 		}
 		self::log_usage( $args, $usage, $ms, connection_aborted() ? 'cancelled' : 'ok' );
@@ -726,6 +745,7 @@ class BACA_AI_Service {
 		$key   = 'baca_ai_rl_' . $id;
 		$count = (int) get_transient( $key );
 		if ( $count >= $limit ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw new BACA_AI_Exception( 'rate_limited', __( 'You are sending requests too quickly. Please wait a moment and try again.', 'botisst-ai-chat-assistant' ), 429 );
 		}
 		set_transient( $key, $count + 1, MINUTE_IN_SECONDS );

@@ -219,7 +219,7 @@ class BACA_AI_Provider_OpenAI extends BACA_AI_Provider_Adapter {
 		}
 
 		return [
-			'url'     => 'https://api.openai.com/v1/chat/completions',
+			'url'     => 'https://api.openai.com/v1/chat/completions', // phpcs:ignore PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- Plugin provides direct AI provider integration by design.
 			'headers' => [
 				'Authorization' => 'Bearer ' . $a['api_key'],
 				'Content-Type'  => 'application/json',
@@ -424,7 +424,7 @@ class BACA_AI_Provider_Google extends BACA_AI_Provider_Adapter {
 
 		$method = $stream ? 'streamGenerateContent?alt=sse' : 'generateContent';
 		return [
-			'url'     => 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode( $model ) . ':' . $method,
+			'url'     => 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode( $model ) . ':' . $method, // phpcs:ignore PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- Plugin provides direct AI provider integration by design.
 			'headers' => [
 				'x-goog-api-key' => $a['api_key'],
 				'Content-Type'   => 'application/json',

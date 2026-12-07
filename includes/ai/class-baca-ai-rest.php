@@ -265,7 +265,7 @@ class BACA_AI_REST {
 	public static function usage() {
 		global $wpdb;
 		$t = BACA_AI_Schema::table( 'ai_usage' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin table.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin table; $t is from $wpdb->prefix.
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT module, provider, model, kind, COUNT(*) AS requests, SUM(input_tokens) AS input_tokens, SUM(output_tokens) AS output_tokens, SUM(cost_estimate) AS cost FROM `{$t}` WHERE created_at >= %s GROUP BY module, provider, model, kind ORDER BY requests DESC", gmdate( 'Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS ) ), ARRAY_A );
 		return new WP_REST_Response( [ 'days' => 30, 'rows' => $rows ], 200 );
 	}
@@ -447,7 +447,7 @@ class BACA_AI_REST {
 		header( 'Cache-Control: no-cache, no-transform' );
 		header( 'X-Accel-Buffering: no' );
 		header( 'Connection: keep-alive' );
-		echo ':' . str_repeat( ' ', 2048 ) . "\n\n"; // Defeat proxy buffering.
+		echo ':' . str_repeat( ' ', 2048 ) . "\n\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SSE padding; literal spaces only. Defeats proxy buffering.
 		flush();
 	}
 

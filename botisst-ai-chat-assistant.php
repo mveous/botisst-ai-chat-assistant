@@ -239,6 +239,7 @@ if (!class_exists('BACA_Chat_Assistant')):
 					'initial_tab' => BACA_AI_Loader::initial_tab($hook),
 					'can_ai_settings' => current_user_can('manage_options'),
 					'offer_setup' => $is_wizard_pending,
+					// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only flag to auto-open the wizard modal; no data is processed.
 					'show_setup_wizard' => isset($_GET['baca_open_wizard']) && 'true' === sanitize_text_field(wp_unslash($_GET['baca_open_wizard'])),
 				]
 			);

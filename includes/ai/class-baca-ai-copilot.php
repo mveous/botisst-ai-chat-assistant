@@ -96,12 +96,14 @@ class BACA_AI_Copilot {
 		$actions = self::actions();
 		$action  = sanitize_key( $in['action'] ?? '' );
 		if ( ! isset( $actions[ $action ] ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw new BACA_AI_Exception( 'unknown_action', __( 'Unknown Copilot action.', 'botisst-ai-chat-assistant' ), 400 );
 		}
 		list( , , $needs, $format, $instruction ) = $actions[ $action ];
 
 		$post_id = isset( $in['post_id'] ) ? absint( $in['post_id'] ) : 0;
 		if ( $post_id && ! current_user_can( 'edit_post', $post_id ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw new BACA_AI_Exception( 'forbidden', __( 'You are not allowed to use AI on this post.', 'botisst-ai-chat-assistant' ), 403 );
 		}
 
@@ -126,10 +128,12 @@ class BACA_AI_Copilot {
 				}
 			}
 			if ( ! $ok ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 				throw new BACA_AI_Exception( 'missing_context', __( 'Select some context (selected text, block, title or post) for this action.', 'botisst-ai-chat-assistant' ), 400 );
 			}
 		}
 		if ( 'generate' === $action && '' === $custom ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw new BACA_AI_Exception( 'empty_prompt', __( 'Describe what you want to generate.', 'botisst-ai-chat-assistant' ), 400 );
 		}
 
@@ -238,6 +242,7 @@ class BACA_AI_Copilot {
 				return sanitize_text_field( is_string( $i ) ? $i : '' );
 			}, $items ) ) );
 			if ( ! $out['items'] ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 				throw new BACA_AI_Exception( 'bad_format', __( 'The model returned an unexpected format. Please try again.', 'botisst-ai-chat-assistant' ), 502 );
 			}
 			if ( 'seo_slug' === $action ) {

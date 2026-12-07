@@ -211,7 +211,7 @@ class BACA_AI_Schema {
 		$images = self::table( 'ai_images' );
 		$usage  = self::table( 'ai_usage' );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom tables, internal names.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom tables; names from $wpdb->prefix.
 		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM `{$conv}` WHERE updated_at < %s AND is_pinned = 0 AND is_favorite = 0 LIMIT 500", $cutoff ) );
 		if ( $ids ) {
 			$in = implode( ',', array_map( 'absint', $ids ) );
@@ -237,7 +237,7 @@ class BACA_AI_Schema {
 		global $wpdb;
 		foreach ( self::tables() as $name ) {
 			$table = self::table( $name );
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned table on explicit uninstall.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned table on explicit uninstall.
 			$wpdb->query( "DROP TABLE IF EXISTS `{$table}`" );
 		}
 		delete_option( self::VERSION_OPTION );

@@ -168,14 +168,17 @@ class BACA_AI_Images {
 		BACA_AI_Service::adapter( $provider );
 		$meta = BACA_AI_Service::find_model( $provider, $model );
 		if ( ! $meta || empty( $meta['image'] ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw new BACA_AI_Exception( 'unsupported_model', __( 'The selected model does not support image generation.', 'botisst-ai-chat-assistant' ), 400 );
 		}
 		$caps   = $meta['image_caps'];
 		$prompt = trim( (string) ( $raw['prompt'] ?? '' ) );
 		if ( '' === $prompt ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw new BACA_AI_Exception( 'empty_prompt', __( 'Enter a prompt.', 'botisst-ai-chat-assistant' ), 400 );
 		}
 		if ( strlen( $prompt ) > 8000 ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw new BACA_AI_Exception( 'prompt_too_long', __( 'The prompt is too long.', 'botisst-ai-chat-assistant' ), 400 );
 		}
 
@@ -211,9 +214,11 @@ class BACA_AI_Images {
 			$mask    = $decoded[0] ?? null;
 		}
 		if ( ( $refs || $mask ) && ! $caps['edit'] ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw new BACA_AI_Exception( 'unsupported_feature', __( 'The selected model does not support image editing or reference images.', 'botisst-ai-chat-assistant' ), 400 );
 		}
 		if ( $mask && ! $caps['mask'] ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw new BACA_AI_Exception( 'unsupported_feature', __( 'The selected model does not support masked editing (inpainting / outpainting).', 'botisst-ai-chat-assistant' ), 400 );
 		}
 
@@ -296,6 +301,7 @@ class BACA_AI_Images {
 			case 'gemini-image':
 				return self::google_gemini_image( $key, $model, $o );
 		}
+		// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 		throw new BACA_AI_Exception( 'unsupported_model', __( 'This image model is not supported yet.', 'botisst-ai-chat-assistant' ), 400 );
 	}
 
@@ -321,6 +327,7 @@ class BACA_AI_Images {
 			]
 		);
 		if ( is_wp_error( $response ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw BACA_AI_Service::network_error( $response->get_error_message() );
 		}
 		$status = (int) wp_remote_retrieve_response_code( $response );
@@ -328,6 +335,7 @@ class BACA_AI_Images {
 		$data   = is_array( $data ) ? $data : [];
 		if ( $status < 200 || $status >= 300 ) {
 			$msg = isset( $data['error']['message'] ) ? (string) $data['error']['message'] : '';
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw BACA_AI_Service::http_error( $status, $msg, [ 'provider' => $name ] );
 		}
 		return $data;
@@ -371,6 +379,7 @@ class BACA_AI_Images {
 				$body .= "--{$boundary}\r\nContent-Disposition: form-data; name=\"mask\"; filename=\"mask.png\"\r\nContent-Type: image/png\r\n\r\n{$o['mask']['bytes']}\r\n";
 			}
 			$body .= "--{$boundary}--\r\n";
+			// phpcs:disable PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- Plugin provides direct AI provider integration by design.
 			$data  = self::post(
 				'https://api.openai.com/v1/images/edits',
 				[ 'Authorization' => 'Bearer ' . $key, 'Content-Type' => 'multipart/form-data; boundary=' . $boundary ],
@@ -387,6 +396,7 @@ class BACA_AI_Images {
 				'openai'
 			);
 		}
+		// phpcs:enable PluginCheck.CodeAnalysis.AIProvider.DirectIntegration
 		return self::collect_b64( $data['data'] ?? [], 'b64_json', $o['format'] );
 	}
 
@@ -416,6 +426,7 @@ class BACA_AI_Images {
 			if ( 'dalle3' === $kind && $o['quality'] ) {
 				$body['quality'] = $o['quality'];
 			}
+			// phpcs:disable PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- Plugin provides direct AI provider integration by design.
 			$data = self::post(
 				'https://api.openai.com/v1/images/generations',
 				[ 'Authorization' => 'Bearer ' . $key, 'Content-Type' => 'application/json' ],
@@ -423,6 +434,7 @@ class BACA_AI_Images {
 				$o['timeout'],
 				'openai'
 			);
+			// phpcs:enable PluginCheck.CodeAnalysis.AIProvider.DirectIntegration
 			$out = array_merge( $out, self::collect_b64( $data['data'] ?? [], 'b64_json', 'image/png' ) );
 		}
 		return $out;
@@ -437,6 +449,7 @@ class BACA_AI_Images {
 	 * @return array
 	 */
 	private static function google_imagen( $key, $model, array $o ) {
+		// phpcs:disable PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- Plugin provides direct AI provider integration by design.
 		$data = self::post(
 			'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode( $model ) . ':predict',
 			[ 'x-goog-api-key' => $key, 'Content-Type' => 'application/json' ],
@@ -451,6 +464,7 @@ class BACA_AI_Images {
 			$o['timeout'],
 			'google'
 		);
+		// phpcs:enable PluginCheck.CodeAnalysis.AIProvider.DirectIntegration
 		return self::collect_b64( $data['predictions'] ?? [], 'bytesBase64Encoded', $o['format'] );
 	}
 
@@ -476,6 +490,7 @@ class BACA_AI_Images {
 			if ( null !== $o['seed'] ) {
 				$gen['seed'] = $o['seed'] + $i;
 			}
+			// phpcs:disable PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- Plugin provides direct AI provider integration by design.
 			$data = self::post(
 				'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode( $model ) . ':generateContent',
 				[ 'x-goog-api-key' => $key, 'Content-Type' => 'application/json' ],
@@ -483,6 +498,7 @@ class BACA_AI_Images {
 				$o['timeout'],
 				'google'
 			);
+			// phpcs:enable PluginCheck.CodeAnalysis.AIProvider.DirectIntegration
 			$found = false;
 			foreach ( (array) ( $data['candidates'][0]['content']['parts'] ?? [] ) as $part ) {
 				$inline = $part['inlineData'] ?? ( $part['inline_data'] ?? null );
@@ -497,11 +513,13 @@ class BACA_AI_Images {
 			if ( ! $found ) {
 				$reason = (string) ( $data['candidates'][0]['finishReason'] ?? ( $data['promptFeedback']['blockReason'] ?? '' ) );
 				if ( ! $out ) {
+					// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 					throw new BACA_AI_Exception(
 						'image_failed',
 						$reason ? sprintf( /* translators: %s: provider reason. */ __( 'No image was returned (%s). Try rephrasing the prompt.', 'botisst-ai-chat-assistant' ), BACA_AI_Service::redact( $reason ) ) : __( 'No image was returned. Try rephrasing the prompt.', 'botisst-ai-chat-assistant' ),
 						422
 					);
+					// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 				}
 			}
 		}
@@ -529,6 +547,7 @@ class BACA_AI_Images {
 			}
 		}
 		if ( ! $out ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw new BACA_AI_Exception( 'image_failed', __( 'The provider did not return an image. Try rephrasing the prompt.', 'botisst-ai-chat-assistant' ), 502 );
 		}
 		return $out;
@@ -549,10 +568,12 @@ class BACA_AI_Images {
 			$item = preg_replace( '/\s+/', '', $item );
 			$bin  = base64_decode( $item, true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
 			if ( false === $bin || '' === $bin || strlen( $bin ) > $max ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 				throw new BACA_AI_Exception( 'invalid_image', __( 'A supplied image is invalid or larger than the upload limit.', 'botisst-ai-chat-assistant' ), 400 );
 			}
 			$mime = function_exists( 'finfo_buffer' ) ? ( new finfo( FILEINFO_MIME_TYPE ) )->buffer( $bin ) : ''; // phpcs:ignore
 			if ( ! in_array( $mime, self::ALLOWED_MIMES, true ) || ! @getimagesizefromstring( $bin ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 				throw new BACA_AI_Exception( 'invalid_image', __( 'Only PNG, JPEG and WebP images are supported.', 'botisst-ai-chat-assistant' ), 415 );
 			}
 			$out[] = [ 'bytes' => $bin, 'mime' => $mime ];
@@ -608,6 +629,7 @@ class BACA_AI_Images {
 	private static function store_file( $bytes, $mime ) {
 		$info = @getimagesizefromstring( $bytes ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		if ( ! $info || ! in_array( $info['mime'], self::ALLOWED_MIMES, true ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw new BACA_AI_Exception( 'image_failed', __( 'The provider returned an invalid image.', 'botisst-ai-chat-assistant' ), 502 );
 		}
 		$ext  = [ 'image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp' ][ $info['mime'] ];
@@ -615,6 +637,7 @@ class BACA_AI_Images {
 		$rel  = gmdate( 'Y-m' ) . '/' . wp_generate_password( 24, false ) . '.' . $ext;
 		wp_mkdir_p( dirname( $hist['dir'] . '/' . $rel ) );
 		if ( false === file_put_contents( $hist['dir'] . '/' . $rel, $bytes ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message; not rendered as HTML.
 			throw new BACA_AI_Exception( 'storage_failed', __( 'Could not save the generated image to disk.', 'botisst-ai-chat-assistant' ), 500 );
 		}
 		return [ 'rel' => $rel, 'width' => (int) $info[0], 'height' => (int) $info[1] ];
@@ -660,7 +683,7 @@ class BACA_AI_Images {
 	public static function get_row( $id ) {
 		global $wpdb;
 		$t = BACA_AI_Schema::table( 'ai_images' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin table.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin table; $t is from $wpdb->prefix.
 		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM `{$t}` WHERE id = %d AND user_id = %d", $id, get_current_user_id() ), ARRAY_A );
 		return $row ?: null;
 	}
@@ -737,7 +760,7 @@ class BACA_AI_Images {
 		$per   = max( 1, min( 60, (int) ( $q['per_page'] ?? 24 ) ) );
 		$page  = max( 1, (int) ( $q['page'] ?? 1 ) );
 		$clause = implode( ' AND ', $where );
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- Plugin table; clause built from fixed fragments.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin table; clause built from fixed fragments with prepare().
 		$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$t}` WHERE {$clause}", $args ) );
 		$rows  = $wpdb->get_results(
 			$wpdb->prepare( "SELECT * FROM `{$t}` WHERE {$clause} ORDER BY id DESC LIMIT %d OFFSET %d", array_merge( $args, [ $per, ( $page - 1 ) * $per ] ) ),

@@ -46,7 +46,7 @@ class BACA_AI_Store {
 	private static function owned( $table, $id ) {
 		global $wpdb;
 		$t = BACA_AI_Schema::table( $table );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin table.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin table; $t is from $wpdb->prefix.
 		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM `{$t}` WHERE id = %d AND user_id = %d", (int) $id, self::uid() ), ARRAY_A );
 		return $row ?: null;
 	}
@@ -96,7 +96,7 @@ class BACA_AI_Store {
 	public static function prompts( $search = '', $category = '' ) {
 		global $wpdb;
 		$t = BACA_AI_Schema::table( 'ai_prompts' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin table.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin table; $t is from $wpdb->prefix.
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$t}` WHERE user_id = %d ORDER BY title ASC LIMIT 500", self::uid() ), ARRAY_A );
 		$list = [];
 		foreach ( (array) $rows as $r ) {
@@ -185,7 +185,7 @@ class BACA_AI_Store {
 	public static function presets( $module ) {
 		global $wpdb;
 		$t = BACA_AI_Schema::table( 'ai_presets' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin table.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin table; $t is from $wpdb->prefix.
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$t}` WHERE user_id = %d AND module = %s ORDER BY name ASC", self::uid(), $module ), ARRAY_A );
 		return array_map(
 			static function ( $r ) {
@@ -268,7 +268,7 @@ class BACA_AI_Store {
 	public static function folders() {
 		global $wpdb;
 		$t = BACA_AI_Schema::table( 'ai_folders' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin table.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin table; $t is from $wpdb->prefix.
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, name FROM `{$t}` WHERE user_id = %d ORDER BY name ASC", self::uid() ), ARRAY_A );
 		return array_map(
 			static function ( $r ) {
@@ -374,7 +374,7 @@ class BACA_AI_Store {
 	public static function assistants() {
 		global $wpdb;
 		$t = BACA_AI_Schema::table( 'ai_assistants' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin table.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin table; $t is from $wpdb->prefix.
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$t}` WHERE user_id = %d ORDER BY name ASC", self::uid() ), ARRAY_A );
 		$own  = array_map(
 			static function ( $r ) {
@@ -511,7 +511,7 @@ class BACA_AI_Store {
 		$per    = max( 1, min( 100, (int) ( $q['per_page'] ?? 50 ) ) );
 		$page   = max( 1, (int) ( $q['page'] ?? 1 ) );
 		$clause = implode( ' AND ', $where );
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- Plugin tables; fixed fragments.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin tables; fixed fragments with prepare().
 		$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$t}` c WHERE {$clause}", $args ) );
 		$rows  = $wpdb->get_results(
 			$wpdb->prepare( "SELECT c.* FROM `{$t}` c WHERE {$clause} ORDER BY c.is_pinned DESC, c.updated_at DESC LIMIT %d OFFSET %d", array_merge( $args, [ $per, ( $page - 1 ) * $per ] ) ),
@@ -538,7 +538,7 @@ class BACA_AI_Store {
 			return null;
 		}
 		$m = BACA_AI_Schema::table( 'ai_messages' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin table.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin table; $m is from $wpdb->prefix.
 		$msgs = $wpdb->get_results( $wpdb->prepare( "SELECT id, role, content, meta, created_at FROM `{$m}` WHERE conversation_id = %d ORDER BY id ASC", (int) $id ), ARRAY_A );
 		$item = self::conv_item( $row );
 		$item['messages'] = array_map(
@@ -753,7 +753,7 @@ class BACA_AI_Store {
 			return false;
 		}
 		$m = BACA_AI_Schema::table( 'ai_messages' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin table.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin table; $m is from $wpdb->prefix.
 		$wpdb->query( $wpdb->prepare( "DELETE FROM `{$m}` WHERE conversation_id = %d AND id >= %d", (int) $conversation_id, (int) $from_id ) );
 		return true;
 	}
