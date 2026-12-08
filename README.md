@@ -33,7 +33,7 @@ Botisst includes an advanced Retrieval-Augmented Generation (RAG) engine built r
 
 ### How to Get Your API Keys
 To get started, you'll need an API key from one of the supported providers:
-* **OpenAI (ChatGPT):** [Get your OpenAI API key here](https://platform.openai.com/api-keys)
+* **OpenAI:** [Get your OpenAI API key here](https://platform.openai.com/api-keys)
 * **Google Gemini:** [Get your Gemini API key here](https://aistudio.google.com/app/apikey)
 
 ### Installation
@@ -42,20 +42,20 @@ Setting up Botisst takes less than 5 minutes:
 2. **Activate**: Click **Activate** on your Plugins screen.
 3. **Run Setup Wizard**: Upon activation, you will automatically be redirected to the quick Setup Wizard.
 4. **Configure Requirements**: Follow the guided steps to link your OpenAI or Google Gemini API key and choose your database.
-5. **Launch!**: Once setup is complete, customize how the chatbot looks, turn on **Global Visibility**, and you're good to go!
+5. **Launch!**: Once setup is complete, customize how the chatbot looks, turn on **Enable Site-wide Chatbot** under *Display Rules*, and you're good to go!
 
 ---
 
 ## Frequently Asked Questions
 
 #### Do I need a paid subscription to use this?
-No monthly fees! You only pay for what you use directly through your OpenAI or Google Gemini developer accounts. Both platforms offer generous free tiers or low pay-as-you-go pricing.
+No monthly fees! You only pay for what you use directly through your OpenAI or Google Gemini developer accounts. Both use pay-as-you-go pricing, and Google Gemini also offers a free tier.
 
 #### Can I put the chat inside a page instead of a floating bubble?
 Absolutely. Just paste the `[botisst_ai]` shortcode anywhere on a page or post, and the chat interface will load inline right where you put it.
 
 #### Where is my data sent?
-Your chat messages are sent directly to the AI provider you configure (OpenAI or Google Gemini) to generate responses. We don't route your requests through any third-party servers, keeping your data private and secure.
+Your chat messages are sent directly to the AI provider you configure (OpenAI or Google Gemini) to generate responses. Botisst does not route your requests through its own or any other intermediary servers. If you choose Pinecone as your vector database, your knowledge base content (as embeddings) is also stored with Pinecone. AI Toolkit prompts, attachments and images are sent to the provider you choose in the same way.
 
 ---
 

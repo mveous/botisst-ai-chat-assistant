@@ -4,6 +4,8 @@
  * Plugin URI: https://mveous.com
  * Description: Botisst is a feature-rich AI chatbot plugin for WordPress that lets you customize your AI assistant’s appearance, behavior, and knowledge.
  * Version: 1.1.0
+ * Requires at least: 6.9
+ * Requires PHP: 7.4
  * Author: Mveous
  * License: GPL v2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
