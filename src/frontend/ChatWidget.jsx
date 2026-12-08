@@ -442,8 +442,8 @@ export default function ChatWidget({ settings, inline }) {
                 </div>
             )}
 
-            {!inline && !isOpen && (
-                <button ref={launcherRef} id="baca-launcher" type="button" className="baca-chat-launcher" onClick={toggleChat} aria-label={disp.launcher_text || __('Open chat', 'botisst-ai-chat-assistant')} style={{ background: primaryColor }}>
+            {!inline && (
+                <button ref={launcherRef} id="baca-launcher" type="button" className={`baca-chat-launcher${isOpen ? ' baca-chat-launcher--open' : ''}`} onClick={toggleChat} aria-expanded={isOpen} aria-controls="baca-chat-window" aria-label={isOpen ? __('Close chat', 'botisst-ai-chat-assistant') : (disp.launcher_text || __('Open chat', 'botisst-ai-chat-assistant'))} style={{ background: primaryColor }}>
                     <span className="baca-launcher-text">{disp.launcher_text}</span>
                     <span className="dashicons dashicons-format-chat" aria-hidden="true"></span>
                 </button>

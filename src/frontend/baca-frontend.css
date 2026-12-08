@@ -587,6 +587,11 @@
     .baca-chat-input-area {
         padding-bottom: max(16px, env(safe-area-inset-bottom));
     }
+
+    /* The chat window is full screen here and has its own close button. */
+    .baca-chat-launcher--open {
+        display: none;
+    }
 }
 
 /* Email Capture Form */

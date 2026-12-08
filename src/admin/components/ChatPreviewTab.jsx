@@ -140,7 +140,7 @@ export default function ChatPreviewTab( { settings, compact = false } ) {
 					aria-hidden="true"
 				>
 					<span className="dashicons dashicons-format-chat" />
-					{ displaySettings.launcher_text && <span>{ displaySettings.launcher_text }</span> }
+					{ displaySettings.launcher_text && <span className="baca-preview__launcher-text">{ displaySettings.launcher_text }</span> }
 				</div>
 			</div>
 
