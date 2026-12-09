@@ -4,10 +4,10 @@
  *
  * Composition root and REST route registrar. Owns the plugin's settings
  * option (get/persist) and the handful of generic settings endpoints
- * (chatbot config, display config, setup wizard, uploads). Chat, RAG, MCP,
- * and API-key concerns each live in their own collaborator class — see
- * class-baca-chat-controller.php, class-baca-rag-controller.php,
- * class-baca-mcp-controller.php, and class-baca-key-store.php.
+ * (chatbot config, display config, setup wizard, uploads). Chat, RAG and
+ * API-key concerns each live in their own collaborator class — see
+ * class-baca-chat-controller.php, class-baca-rag-controller.php and
+ * class-baca-key-store.php.
  *
  * @package Botisst
  */
@@ -18,7 +18,6 @@ if (!defined('ABSPATH')) {
 
 require_once BACA_PATH . 'includes/trait-baca-rest-helpers.php';
 require_once BACA_PATH . 'includes/class-baca-key-store.php';
-require_once BACA_PATH . 'includes/class-baca-mcp-controller.php';
 require_once BACA_PATH . 'includes/class-baca-rag-controller.php';
 require_once BACA_PATH . 'includes/class-baca-chat-controller.php';
 
@@ -44,13 +43,6 @@ class BACA_Settings_Handler
 	private $rag_controller;
 
 	/**
-	 * MCP Controller
-	 *
-	 * @var BACA_MCP_Controller
-	 */
-	private $mcp_controller;
-
-	/**
 	 * Chat Controller
 	 *
 	 * @var BACA_Chat_Controller
@@ -64,8 +56,7 @@ class BACA_Settings_Handler
 	{
 		$this->key_store = new BACA_Key_Store();
 		$this->rag_controller = new BACA_RAG_Controller();
-		$this->mcp_controller = new BACA_MCP_Controller($this->key_store);
-		$this->chat_controller = new BACA_Chat_Controller($this->rag_controller, $this->mcp_controller);
+		$this->chat_controller = new BACA_Chat_Controller($this->rag_controller);
 
 		add_action('rest_api_init', [$this, 'baca_register_routes']);
 	}
@@ -231,46 +222,6 @@ class BACA_Settings_Handler
 
 		register_rest_route(
 			'baca/v1',
-			'/mcp/servers',
-			[
-				'methods' => \WP_REST_Server::READABLE,
-				'callback' => [$this->mcp_controller, 'get_servers'],
-				'permission_callback' => [$this, 'baca_permission_only_admins'],
-			]
-		);
-
-		register_rest_route(
-			'baca/v1',
-			'/mcp/servers',
-			[
-				'methods' => \WP_REST_Server::CREATABLE,
-				'callback' => [$this->mcp_controller, 'save_server'],
-				'permission_callback' => [$this, 'baca_permission_only_admins'],
-			]
-		);
-
-		register_rest_route(
-			'baca/v1',
-			'/mcp/servers/(?P<id>[a-zA-Z0-9_-]+)',
-			[
-				'methods' => \WP_REST_Server::EDITABLE,
-				'callback' => [$this->mcp_controller, 'update_server'],
-				'permission_callback' => [$this, 'baca_permission_only_admins'],
-			]
-		);
-
-		register_rest_route(
-			'baca/v1',
-			'/mcp/servers/(?P<id>[a-zA-Z0-9_-]+)',
-			[
-				'methods' => \WP_REST_Server::DELETABLE,
-				'callback' => [$this->mcp_controller, 'delete_server'],
-				'permission_callback' => [$this, 'baca_permission_only_admins'],
-			]
-		);
-
-		register_rest_route(
-			'baca/v1',
 			'/all-content',
 			[
 				'methods' => \WP_REST_Server::READABLE,
@@ -401,10 +352,11 @@ class BACA_Settings_Handler
 				],
 				'max_tokens' => '',
 			],
-			'mcp_servers' => [],
 		];
 
 		$settings = get_option('baca_chat_assistant_settings', []);
+		// Dropped feature: the old custom "MCP servers" list is removed on the next save.
+		unset($settings['mcp_servers']);
 
 		foreach ($defaults as $key => $default_value) {
 			if (!isset($settings[$key])) {
@@ -425,7 +377,7 @@ class BACA_Settings_Handler
 	 * option:
 	 *
 	 * - It's stored with autoload disabled. It's a fairly large array (all
-	 *   provider/RAG/chatbot/MCP config) that's only actually needed on this
+	 *   provider/RAG/chatbot config) that's only actually needed on this
 	 *   plugin's own admin screen and REST requests — update_option()'s
 	 *   default of autoloading it would otherwise pull the whole blob into
 	 *   the alloptions cache on every single request, including the public
@@ -436,8 +388,7 @@ class BACA_Settings_Handler
 	 *   in this option in plaintext, the same way most WordPress plugins
 	 *   store third-party credentials. They're read on every chat request to
 	 *   authenticate outbound API calls, so keeping them in plaintext here
-	 *   (rather than encrypted, as done for the MCP server API key via
-	 *   BACA_Key_Store::encrypt_secret()) is a deliberate simplicity/
+	 *   (rather than encrypted) is a deliberate simplicity/
 	 *   performance tradeoff, not an oversight — protecting them is a matter
 	 *   of standard WP database access control, same as any other stored
 	 *   credential.

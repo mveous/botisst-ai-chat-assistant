@@ -6,7 +6,7 @@
 
 **Keys and models:** `BACA_Key_Store::get_provider_key()` (core connector options on WP 7, `wp_ai_client_provider_credentials` otherwise) and `get_models()` (SDK model directory, cached 1 h).
 
-**Settings:** one option `baca_chat_assistant_settings` (`models`, `chatbot`, `display`, `rag`, `mcp_servers`), autoload off. REST namespace `baca/v1`; admin routes use `manage_options`; public `/chat` uses the `read` capability or a REST nonce plus a per-IP rate limit.
+**Settings:** one option `baca_chat_assistant_settings` (`models`, `chatbot`, `display`, `rag`), autoload off. REST namespace `baca/v1`; admin routes use `manage_options`; public `/chat` uses the `read` capability or a REST nonce plus a per-IP rate limit.
 
 **RAG:** `BACA_RAG_Engine` -> `BACA_Embedding_Manager`, `BACA_Retriever` -> vector DB factory (SQLite / Pinecone). Tables `baca_rag_documents`, `baca_rag_chunks`, `baca_embeddings`, `baca_rag_metadata`; chat sessions in `baca_sessions`.
 

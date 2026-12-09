@@ -3,7 +3,7 @@
  * BACA Chat Controller
  *
  * Owns the public chat endpoint: permission/rate-limit checks, building the
- * system prompt (chatbot config + RAG context + MCP context + memory), the
+ * system prompt (chatbot config + RAG context + site context + memory), the
  * actual AI provider call, and conversation/session persistence.
  *
  * @package Botisst
@@ -28,22 +28,13 @@ class BACA_Chat_Controller
 	private $rag_controller;
 
 	/**
-	 * MCP Controller
-	 *
-	 * @var BACA_MCP_Controller
-	 */
-	private $mcp_controller;
-
-	/**
 	 * Constructor
 	 *
 	 * @param BACA_RAG_Controller $rag_controller Used to retrieve RAG context for prompts.
-	 * @param BACA_MCP_Controller $mcp_controller Used to retrieve MCP context for prompts.
 	 */
-	public function __construct(BACA_RAG_Controller $rag_controller, BACA_MCP_Controller $mcp_controller)
+	public function __construct(BACA_RAG_Controller $rag_controller)
 	{
 		$this->rag_controller = $rag_controller;
-		$this->mcp_controller = $mcp_controller;
 	}
 
 	/**
@@ -170,12 +161,12 @@ class BACA_Chat_Controller
 		}
 
 		try {
-			$mcp_context = $this->mcp_controller->get_chat_context($prompt, $settings);
-			if (!empty($mcp_context)) {
-				$system_message .= "\n\nCustom Data:\n" . $mcp_context;
+			$site_context = BACA_Site_Context::get_instance()->get_site_context();
+			if (!empty($site_context)) {
+				$system_message .= "\n\nCustom Data:\n" . $site_context;
 			}
 		} catch (Exception $e) {
-			self::log_debug('Botisst AI MCP Context Fetch Error: ' . $e->getMessage());
+			self::log_debug('Botisst AI Site Context Fetch Error: ' . $e->getMessage());
 		}
 
 		try {

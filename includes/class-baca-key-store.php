@@ -2,9 +2,8 @@
 /**
  * BACA Key Store
  *
- * Owns AI provider API keys and secrets: storing/validating provider keys,
- * listing a provider's available models, and the symmetric encryption used
- * for other stored secrets (e.g. MCP server API keys).
+ * Owns AI provider API keys: storing/validating provider keys and
+ * listing a provider's available models.
  *
  * @package Botisst
  */
@@ -291,93 +290,6 @@ class BACA_Key_Store
 			'success' => true,
 			'chatbot' => isset($settings['chatbot']) ? $settings['chatbot'] : []
 		], 200);
-	}
-
-	/**
-	 * Encrypt Secret
-	 *
-	 * Authenticated symmetric encryption (AES-256-GCM) for secrets (e.g.
-	 * MCP server API keys) stored in the settings option, keyed from this
-	 * site's WordPress auth salt. The "v2:" prefix marks the authenticated
-	 * format so decrypt_secret() can tell it apart from secrets saved by
-	 * the older unauthenticated AES-256-CBC format and keep reading those
-	 * correctly too.
-	 *
-	 * @param string $plaintext Value to encrypt.
-	 * @return string "v2:" + base64-encoded IV + tag + ciphertext, or '' on empty input/failure.
-	 */
-	public function encrypt_secret($plaintext)
-	{
-		if ('' === $plaintext) {
-			return '';
-		}
-
-		$key = hash('sha256', wp_salt('auth'), true);
-		$iv = random_bytes(openssl_cipher_iv_length('aes-256-gcm'));
-		$tag = '';
-
-		$ciphertext = openssl_encrypt($plaintext, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag);
-
-		if (false === $ciphertext) {
-			return '';
-		}
-
-		return 'v2:' . base64_encode($iv . $tag . $ciphertext);
-	}
-
-	/**
-	 * Decrypt Secret
-	 *
-	 * Reads both the current authenticated (AES-256-GCM, "v2:"-prefixed)
-	 * format and the legacy unauthenticated AES-256-CBC format produced by
-	 * encrypt_secret() before it was hardened, so secrets saved prior to
-	 * that change keep decrypting correctly.
-	 *
-	 * @param string $encoded Value produced by encrypt_secret().
-	 * @return string Decrypted plaintext, or '' on empty input/failure.
-	 */
-	public function decrypt_secret($encoded)
-	{
-		if (empty($encoded)) {
-			return '';
-		}
-
-		$key = hash('sha256', wp_salt('auth'), true);
-
-		if (0 === strpos($encoded, 'v2:')) {
-			$raw = base64_decode(substr($encoded, 3), true);
-
-			if (false === $raw) {
-				return '';
-			}
-
-			$iv_length = openssl_cipher_iv_length('aes-256-gcm');
-			$tag_length = 16; // AES-GCM auth tag is always 16 bytes.
-			$iv = substr($raw, 0, $iv_length);
-			$tag = substr($raw, $iv_length, $tag_length);
-			$ciphertext = substr($raw, $iv_length + $tag_length);
-
-			$plaintext = openssl_decrypt($ciphertext, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag);
-
-			return false === $plaintext ? '' : $plaintext;
-		}
-
-		// Legacy AES-256-CBC format (no integrity check) — kept only so
-		// secrets saved before encrypt_secret() switched to GCM keep
-		// decrypting correctly. New saves always use the v2: format above.
-		$raw = base64_decode($encoded, true);
-
-		if (false === $raw) {
-			return '';
-		}
-
-		$iv_length = openssl_cipher_iv_length('aes-256-cbc');
-		$iv = substr($raw, 0, $iv_length);
-		$ciphertext = substr($raw, $iv_length);
-
-		$plaintext = openssl_decrypt($ciphertext, 'aes-256-cbc', $key, OPENSSL_RAW_DATA, $iv);
-
-		return false === $plaintext ? '' : $plaintext;
 	}
 
 	/**

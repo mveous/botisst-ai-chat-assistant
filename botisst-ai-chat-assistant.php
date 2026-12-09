@@ -64,6 +64,7 @@ if (!class_exists('BACA_Chat_Assistant')):
 			require_once BACA_PATH . 'includes/class-baca-settings-handler.php';
 			require_once BACA_PATH . 'includes/class-baca-db.php';
 			require_once BACA_PATH . 'includes/class-baca-site-analyzer.php';
+			require_once BACA_PATH . 'includes/class-baca-site-context.php';
 			require_once BACA_PATH . 'includes/class-baca-memory-optimizer.php';
 
 			// Initialize REST Handlers.
@@ -90,8 +91,8 @@ if (!class_exists('BACA_Chat_Assistant')):
 			add_action('plugin_action_links_' . BACA_BASENAME, [$this, 'baca_add_settings_link']);
 
 			// Cache Invalidation Hooks.
-			add_action('save_post', [$this, 'baca_invalidate_mcp_cache']);
-			add_action('delete_post', [$this, 'baca_invalidate_mcp_cache']);
+			add_action('save_post', [$this, 'baca_invalidate_site_context_cache']);
+			add_action('delete_post', [$this, 'baca_invalidate_site_context_cache']);
 
 			// Integrations & Helpers.
 			add_action('init', [$this, 'baca_init_integrations']);
@@ -109,8 +110,8 @@ if (!class_exists('BACA_Chat_Assistant')):
 				BACA_AI_Schema::migrate();
 			}
 
-			if (class_exists('BACA_MCP_Server')) {
-				BACA_MCP_Server::cleanup_legacy_cache();
+			if (class_exists('BACA_Site_Context')) {
+				BACA_Site_Context::cleanup_legacy_cache();
 			}
 
 			// Only redirect to the setup wizard the very first time the plugin is
@@ -662,13 +663,13 @@ if (!class_exists('BACA_Chat_Assistant')):
 		}
 
 		/**
-		 * Invalidate MCP site context cache when posts are saved or deleted.
+		 * Invalidate the site context cache when posts are saved or deleted.
 		 *
 		 * @return void
 		 */
-		public function baca_invalidate_mcp_cache()
+		public function baca_invalidate_site_context_cache()
 		{
-			wp_cache_delete('baca_site_context', 'baca_mcp');
+			wp_cache_delete('baca_site_context', 'baca_site_context');
 		}
 	}
 

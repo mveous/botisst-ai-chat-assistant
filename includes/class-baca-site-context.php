@@ -1,9 +1,9 @@
 <?php
 /**
- * BACA MCP Server
+ * BACA Site Context
  *
- * Smart pre-processing layer that reads site data and optimizes context
- * for AI queries, reducing tokens by ~80% and improving quality.
+ * Reads site data (products, posts, categories) and builds a compact
+ * "Site Information" block that is added to every chatbot system prompt.
  *
  * @package Botisst
  */
@@ -13,9 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Class BACA_MCP_Server
+ * Class BACA_Site_Context
  */
-class BACA_MCP_Server {
+class BACA_Site_Context {
 
 	/**
 	 * Instance
@@ -29,7 +29,7 @@ class BACA_MCP_Server {
 	 *
 	 * @var string
 	 */
-	private $cache_group = 'baca_mcp';
+	private $cache_group = 'baca_site_context';
 
 	/**
 	 * Get Instance (Singleton)
