@@ -865,7 +865,12 @@ class BACA_AI_Service {
 	 */
 	public static function redact( $message ) {
 		$message = (string) $message;
-		$message = preg_replace( '/\b(sk-[A-Za-z0-9_\-]{8,}|AIza[0-9A-Za-z_\-]{20,}|Bearer\s+[A-Za-z0-9._\-]{8,})/', '[redacted]', $message );
+		// Known key formats and auth headers.
+		$message = preg_replace( '/\b(sk-[A-Za-z0-9_\-]{8,}|AIza[0-9A-Za-z_\-]{20,}|(?:Bearer|Basic)\s+[A-Za-z0-9._~+\/=\-]{8,})/i', '[redacted]', $message );
+		// Credentials passed as query/body parameters (key=, api_key=, token=, …).
+		$message = preg_replace( '/\b((?:api[_-]?)?key|access[_-]?token|token|secret|password|signature|sig)(\s*[=:]\s*)["\']?[^\s&"\',;]+["\']?/i', '$1$2[redacted]', $message );
+		// Any other long opaque token (32+ chars of key-like characters).
+		$message = preg_replace( '/\b[A-Za-z0-9_]{32,}\b/', '[redacted]', $message );
 		$message = wp_strip_all_tags( $message );
 		return mb_substr( trim( $message ), 0, 300 );
 	}
