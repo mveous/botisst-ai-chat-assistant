@@ -182,6 +182,11 @@ class BACA_AI_Service {
 			);
 			foreach ( $class::modelMetadataDirectory()->listModelMetadata() as $meta ) {
 				$id    = $meta->getId();
+				// Google lists these under generateContent, but they reject plain chat calls
+				// (Interactions-API-only agents, speech and music models).
+				if ( 'google' === $provider && preg_match( '/^(antigravity|deep-research|lyria)|-tts(-|$)/', $id ) ) {
+					continue;
+				}
 				$caps  = [];
 				foreach ( $meta->getSupportedCapabilities() as $cap ) {
 					$caps[] = $cap->value;
@@ -826,26 +831,30 @@ class BACA_AI_Service {
 		$clean = self::redact( $message );
 		self::debug( sprintf( 'HTTP %d from %s: %s', $status, $args['provider'] ?? '?', $clean ) );
 		$billing_issue = preg_match( '/\bbilling\b|outstanding balance|insufficient (?:funds|credits)|payment required/i', $message );
+		// Admins also see the provider's own (redacted) reason so the cause is diagnosable.
+		// Only the first line: providers put the summary there and append long detail lists.
+		$first  = self::redact( (string) strtok( (string) $message, "\n" ) );
+		$detail = ( '' !== $first && current_user_can( 'manage_options' ) ) ? ' ' . $first : '';
 
 		if ( 402 === $status || ( in_array( $status, [ 403, 429 ], true ) && $billing_issue ) ) {
-			return new BACA_AI_Exception( 'insufficient_credits', __( 'Check your AI provider’s billing or credit balance.', 'botisst-ai-chat-assistant' ), 402 );
+			return new BACA_AI_Exception( 'insufficient_credits', __( 'Check your AI provider’s billing or credit balance.', 'botisst-ai-chat-assistant' ) . $detail, 402 );
 		}
 		if ( 401 === $status || 403 === $status ) {
-			return new BACA_AI_Exception( 'invalid_api_key', __( 'Check your provider key under Botisst → API Keys.', 'botisst-ai-chat-assistant' ), $status );
+			return new BACA_AI_Exception( 'invalid_api_key', __( 'Check your provider key under Botisst → API Keys.', 'botisst-ai-chat-assistant' ) . $detail, $status );
 		}
 		if ( 429 === $status ) {
 			if ( preg_match( '/quota|billing|credit|insufficient/i', $message ) ) {
-				return new BACA_AI_Exception( 'insufficient_credits', __( 'Check your AI provider’s credits or usage quota.', 'botisst-ai-chat-assistant' ), 402 );
+				return new BACA_AI_Exception( 'insufficient_credits', __( 'Check your AI provider’s credits or usage quota.', 'botisst-ai-chat-assistant' ) . $detail, 402 );
 			}
-			return new BACA_AI_Exception( 'provider_rate_limited', __( 'The AI provider rate limit was reached. Wait a moment and retry.', 'botisst-ai-chat-assistant' ), 429 );
+			return new BACA_AI_Exception( 'provider_rate_limited', __( 'The AI provider rate limit was reached. Wait a moment and retry.', 'botisst-ai-chat-assistant' ) . $detail, 429 );
 		}
 		if ( 404 === $status ) {
-			return new BACA_AI_Exception( 'model_not_found', __( 'This model is unavailable. Choose another model.', 'botisst-ai-chat-assistant' ), 404 );
+			return new BACA_AI_Exception( 'model_not_found', __( 'This model is unavailable. Choose another model.', 'botisst-ai-chat-assistant' ) . $detail, 404 );
 		}
 		if ( 400 === $status || 422 === $status ) {
-			return new BACA_AI_Exception( 'bad_request', __( 'The provider rejected this request.', 'botisst-ai-chat-assistant' ), 400 );
+			return new BACA_AI_Exception( 'bad_request', __( 'The provider rejected this request.', 'botisst-ai-chat-assistant' ) . $detail, 400 );
 		}
-		return new BACA_AI_Exception( 'provider_error', __( 'The AI provider returned an error. Try again shortly.', 'botisst-ai-chat-assistant' ), 502 );
+		return new BACA_AI_Exception( 'provider_error', __( 'The AI provider returned an error. Try again shortly.', 'botisst-ai-chat-assistant' ) . $detail, 502 );
 	}
 
 	/**

@@ -169,7 +169,7 @@ function WorkspaceApp( { boot } ) {
 			}
 			loadConvs();
 		},
-		onError: ( e ) => notify( e.message, 'error' ),
+		// The error is already shown inside the failed assistant message; no toast.
 	} );
 
 	const newChat = useCallback(
