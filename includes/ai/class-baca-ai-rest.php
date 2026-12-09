@@ -111,11 +111,6 @@ class BACA_AI_REST {
 		self::add( '/ai/retrieve', $C, 'retrieve', $chat );
 		self::add( '/ai/chatbot-config', $R, 'chatbot_config', $pg );
 
-		self::add( '/ai/prompts', $R, 'prompts_list', $text );
-		self::add( '/ai/prompts', $C, 'prompts_save', $text );
-		self::add( '/ai/prompts/import', $C, 'prompts_import', $text );
-		self::add( '/ai/prompts/(?P<id>\d+)', $E, 'prompts_update', $text, $id );
-		self::add( '/ai/prompts/(?P<id>\d+)', $D, 'prompts_delete', $text, $id );
 		self::add( '/ai/presets', $R, 'presets_list', $chat );
 		self::add( '/ai/presets', $C, 'presets_save', $chat );
 		self::add( '/ai/presets/(?P<id>\d+)', $D, 'presets_delete', $chat, $id );
@@ -481,68 +476,8 @@ class BACA_AI_REST {
 	}
 
 	/* ------------------------------------------------------------------ */
-	/* Prompts & presets                                                  */
+	/* Presets                                                            */
 	/* ------------------------------------------------------------------ */
-
-	/**
-	 * List prompts.
-	 *
-	 * @param WP_REST_Request $r Request.
-	 * @return WP_REST_Response
-	 */
-	public static function prompts_list( WP_REST_Request $r ) {
-		return new WP_REST_Response( BACA_AI_Store::prompts( sanitize_text_field( (string) $r->get_param( 'search' ) ), sanitize_key( (string) $r->get_param( 'category' ) ) ), 200 );
-	}
-
-	/**
-	 * Create prompt.
-	 *
-	 * @param WP_REST_Request $r Request.
-	 * @return WP_REST_Response
-	 */
-	public static function prompts_save( WP_REST_Request $r ) {
-		$p = BACA_AI_Store::save_prompt( self::body( $r ) );
-		return $p ? new WP_REST_Response( $p, 201 ) : new WP_REST_Response( [ 'message' => __( 'Title and prompt text are required.', 'botisst-ai-chat-assistant' ) ], 400 );
-	}
-
-	/**
-	 * Update prompt.
-	 *
-	 * @param WP_REST_Request $r Request.
-	 * @return WP_REST_Response
-	 */
-	public static function prompts_update( WP_REST_Request $r ) {
-		$p = BACA_AI_Store::save_prompt( self::body( $r ), (int) $r['id'] );
-		return $p ? new WP_REST_Response( $p, 200 ) : self::not_found();
-	}
-
-	/**
-	 * Delete prompt.
-	 *
-	 * @param WP_REST_Request $r Request.
-	 * @return WP_REST_Response
-	 */
-	public static function prompts_delete( WP_REST_Request $r ) {
-		return BACA_AI_Store::delete_prompt( (int) $r['id'] ) ? new WP_REST_Response( [ 'success' => true ], 200 ) : self::not_found();
-	}
-
-	/**
-	 * Import prompts.
-	 *
-	 * @param WP_REST_Request $r Request.
-	 * @return WP_REST_Response
-	 */
-	public static function prompts_import( WP_REST_Request $r ) {
-		$b     = self::body( $r );
-		$items = isset( $b['prompts'] ) && is_array( $b['prompts'] ) ? array_slice( $b['prompts'], 0, 200 ) : [];
-		$count = 0;
-		foreach ( $items as $item ) {
-			if ( is_array( $item ) && BACA_AI_Store::save_prompt( $item ) ) {
-				++$count;
-			}
-		}
-		return new WP_REST_Response( [ 'success' => true, 'imported' => $count ], 200 );
-	}
 
 	/**
 	 * List presets.

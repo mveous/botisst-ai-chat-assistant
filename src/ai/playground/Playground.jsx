@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from '@wordpress/element';
+import { useState, useEffect, useCallback, useMemo } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import AdminPageHeader from '../../admin/components/AdminPageHeader';
 import { request } from '../shared/api';
@@ -9,7 +9,6 @@ import {
 	Button,
 	IconButton,
 	Select,
-	TextArea,
 	TextInput,
 	NumberField,
 	Toggle,
@@ -23,7 +22,6 @@ import {
 	useToasts,
 	pickDefaults,
 	fmtMs,
-	downloadText,
 	cx,
 } from '../shared/ui';
 
@@ -88,7 +86,7 @@ function PlaygroundApp( { boot } ) {
 	const [ kb, setKb ] = useState( DEFAULT_KB );
 	const { left: leftOpen, right: rightOpen, setPanel } = useResponsivePanels( '(max-width: 782px)' );
 	const [ last, setLast ] = useState( null ); // Last completed response metadata.
-	const [ modal, setModal ] = useState( null ); // prompts | retrieval | compare
+	const [ modal, setModal ] = useState( null ); // preset | retrieval | compare
 	const [ confirmReset, setConfirmReset ] = useState( false );
 	const [ presets, setPresets ] = useState( [] );
 
@@ -182,9 +180,6 @@ function PlaygroundApp( { boot } ) {
 				title={ __( 'AI Playground', 'botisst-ai-chat-assistant' ) }
 				description={ __( 'Test prompts and compare responses with and without your knowledge base.', 'botisst-ai-chat-assistant' ) }
 			>
-				<Button size="sm" icon="book" onClick={ () => setModal( 'prompts' ) }>
-					{ __( 'Prompt library', 'botisst-ai-chat-assistant' ) }
-				</Button>
 				<Button size="sm" icon="trash" onClick={ () => ( chat.messages.length ? setConfirmReset( true ) : null ) } disabled={ ! chat.messages.length }>
 					{ __( 'Reset conversation', 'botisst-ai-chat-assistant' ) }
 				</Button>
@@ -318,18 +313,6 @@ function PlaygroundApp( { boot } ) {
 				</aside>
 			</div>
 
-			{ modal === 'prompts' && (
-				<PromptLibrary
-					notify={ notify }
-					onClose={ () => setModal( null ) }
-					onUse={ ( p, as ) => {
-						if ( as === 'system' ) {
-							setCfg( ( c ) => ( { ...c, system: p.content } ) );
-						}
-						setModal( null );
-					} }
-				/>
-			) }
 			{ modal === 'preset' && <PresetName onSave={ savePreset } onClose={ () => setModal( null ) } /> }
 			{ modal === 'retrieval' && <RetrievalTest kb={ kb } onClose={ () => setModal( null ) } /> }
 			{ modal === 'compare' && <Compare getRequest={ getRequest } onClose={ () => setModal( null ) } /> }
@@ -497,106 +480,6 @@ function Compare( { getRequest, onClose } ) {
 					{ col( __( 'Without knowledge', 'botisst-ai-chat-assistant' ), out.off ) }
 				</div>
 			) }
-		</Modal>
-	);
-}
-
-/* ---------------------------- Prompt library ---------------------------- */
-
-const CATEGORIES = [
-	[ 'customer-support', 'Customer support' ],
-	[ 'content-writing', 'Content writing' ],
-	[ 'seo', 'SEO' ],
-	[ 'translation', 'Translation' ],
-	[ 'summarization', 'Summarization' ],
-	[ 'product-descriptions', 'Product descriptions' ],
-	[ 'code-assistance', 'Code assistance' ],
-	[ 'business-communication', 'Business communication' ],
-	[ 'faq-generation', 'FAQ generation' ],
-	[ 'marketing-content', 'Marketing content' ],
-	[ 'general', 'General' ],
-];
-
-export function PromptLibrary( { onClose, onUse, notify } ) {
-	const [ items, setItems ] = useState( null );
-	const [ search, setSearch ] = useState( '' );
-	const [ cat, setCat ] = useState( '' );
-	const [ edit, setEdit ] = useState( null );
-	const [ del, setDel ] = useState( null );
-	const fileRef = useRef();
-
-	const load = useCallback( () => request( 'ai/prompts', { query: { search, category: cat } } ).then( setItems ).catch( ( e ) => notify( e.message, 'error' ) ), [ search, cat, notify ] );
-	useEffect( () => {
-		const t = setTimeout( load, 200 );
-		return () => clearTimeout( t );
-	}, [ load ] );
-
-	const save = async () => {
-		try {
-			if ( edit.id && ! edit.builtin ) {
-				await request( `ai/prompts/${ edit.id }`, { method: 'PUT', data: edit } );
-			} else {
-				await request( 'ai/prompts', { method: 'POST', data: { ...edit, id: undefined } } );
-			}
-			setEdit( null );
-			load();
-			notify( __( 'Prompt saved.', 'botisst-ai-chat-assistant' ) );
-		} catch ( e ) {
-			notify( e.message, 'error' );
-		}
-	};
-	const exportAll = () => downloadText( 'botisst-prompts.json', JSON.stringify( ( items || [] ).filter( ( p ) => ! p.builtin ).map( ( { title, category, content } ) => ( { title, category, content } ) ), null, 2 ), 'application/json' );
-	const importFile = async ( f ) => {
-		try {
-			const parsed = JSON.parse( await f.text() );
-			const r = await request( 'ai/prompts/import', { method: 'POST', data: { prompts: Array.isArray( parsed ) ? parsed : parsed.prompts } } );
-			notify( `${ r.imported } ${ __( 'prompts imported.', 'botisst-ai-chat-assistant' ) }` );
-			load();
-		} catch ( e ) {
-			notify( __( 'That file is not a valid prompt export.', 'botisst-ai-chat-assistant' ), 'error' );
-		}
-	};
-
-	if ( edit ) {
-		return (
-			<Modal title={ edit.id && ! edit.builtin ? __( 'Edit prompt', 'botisst-ai-chat-assistant' ) : __( 'New prompt', 'botisst-ai-chat-assistant' ) } onClose={ () => setEdit( null ) } footer={ <><Button onClick={ () => setEdit( null ) }>{ __( 'Cancel', 'botisst-ai-chat-assistant' ) }</Button><Button variant="primary" disabled={ ! edit.title?.trim() || ! edit.content?.trim() } onClick={ save }>{ __( 'Save', 'botisst-ai-chat-assistant' ) }</Button></> }>
-				<TextInput label={ __( 'Title', 'botisst-ai-chat-assistant' ) } value={ edit.title } onChange={ ( v ) => setEdit( { ...edit, title: v } ) } />
-				<Select label={ __( 'Category', 'botisst-ai-chat-assistant' ) } value={ edit.category } onChange={ ( v ) => setEdit( { ...edit, category: v } ) } options={ CATEGORIES.map( ( [ v, l ] ) => ( { value: v, label: l } ) ) } />
-				<TextArea label={ __( 'Prompt', 'botisst-ai-chat-assistant' ) } rows={ 8 } value={ edit.content } onChange={ ( v ) => setEdit( { ...edit, content: v } ) } />
-			</Modal>
-		);
-	}
-
-	return (
-		<Modal title={ __( 'Prompt library', 'botisst-ai-chat-assistant' ) } onClose={ onClose } wide>
-			<div className="baca-filters">
-				<input className="baca-input" style={ { flex: 1 } } type="search" value={ search } placeholder={ __( 'Search prompts…', 'botisst-ai-chat-assistant' ) } aria-label={ __( 'Search prompts', 'botisst-ai-chat-assistant' ) } onChange={ ( e ) => setSearch( e.target.value ) } />
-				<select className="baca-input" value={ cat } aria-label={ __( 'Category', 'botisst-ai-chat-assistant' ) } onChange={ ( e ) => setCat( e.target.value ) }>
-					<option value="">{ __( 'All categories', 'botisst-ai-chat-assistant' ) }</option>
-					{ CATEGORIES.map( ( [ v, l ] ) => <option key={ v } value={ v }>{ l }</option> ) }
-				</select>
-				<Button size="sm" icon="plus" onClick={ () => setEdit( { title: '', category: 'general', content: '' } ) }>{ __( 'New', 'botisst-ai-chat-assistant' ) }</Button>
-				<Button size="sm" icon="upload" onClick={ () => fileRef.current?.click() }>{ __( 'Import', 'botisst-ai-chat-assistant' ) }</Button>
-				<Button size="sm" icon="download" onClick={ exportAll }>{ __( 'Export', 'botisst-ai-chat-assistant' ) }</Button>
-				<input ref={ fileRef } type="file" accept="application/json,.json" hidden onChange={ ( e ) => { if ( e.target.files[ 0 ] ) { importFile( e.target.files[ 0 ] ); } e.target.value = ''; } } />
-			</div>
-			{ ! items && <Skeleton lines={ 5 } /> }
-			{ items && ! items.length && <EmptyState icon="book" title={ __( 'No prompts found', 'botisst-ai-chat-assistant' ) }>{ __( 'Try a different search or create a new prompt.', 'botisst-ai-chat-assistant' ) }</EmptyState> }
-			{ items?.map( ( p ) => (
-				<div className="baca-source" key={ p.id }>
-					<div className="baca-source__head">
-						<span>{ p.title } <span className="baca-badge baca-badge--muted">{ ( CATEGORIES.find( ( c ) => c[ 0 ] === p.category ) || [ 0, p.category ] )[ 1 ] }</span>{ p.builtin && <> <span className="baca-badge">{ __( 'Built-in', 'botisst-ai-chat-assistant' ) }</span></> }</span>
-						<span style={ { display: 'flex', gap: 4 } }>
-							<Button size="sm" variant="primary" onClick={ () => onUse( p, 'system' ) }>{ __( 'Use as system prompt', 'botisst-ai-chat-assistant' ) }</Button>
-							<IconButton icon="admin-page" label={ __( 'Duplicate', 'botisst-ai-chat-assistant' ) } onClick={ () => setEdit( { ...p, id: undefined, builtin: false, title: `${ p.title } (${ __( 'copy', 'botisst-ai-chat-assistant' ) })` } ) } />
-							{ ! p.builtin && <IconButton icon="edit" label={ __( 'Edit', 'botisst-ai-chat-assistant' ) } onClick={ () => setEdit( p ) } /> }
-							{ ! p.builtin && <IconButton icon="trash" label={ __( 'Delete', 'botisst-ai-chat-assistant' ) } onClick={ () => setDel( p ) } /> }
-						</span>
-					</div>
-					<pre>{ p.content }</pre>
-				</div>
-			) ) }
-			{ del && <Confirm title={ __( 'Delete prompt?', 'botisst-ai-chat-assistant' ) } message={ del.title } confirmLabel={ __( 'Delete', 'botisst-ai-chat-assistant' ) } onCancel={ () => setDel( null ) } onConfirm={ async () => { await request( `ai/prompts/${ del.id }`, { method: 'DELETE' } ); setDel( null ); load(); } } /> }
 		</Modal>
 	);
 }

@@ -7,4 +7,4 @@ Botisst -> AI Playground (`admin.php?page=baca-playground`). Three collapsible p
 
 Knowledge sources: vector index, live WordPress content (any public post type, including WooCommerce products), chatbot knowledge text (admins only). Limit and similarity threshold are configurable; every chunk is access-checked. "Test retrieval" and "Compare with / without knowledge" are included.
 
-Prompt library: 10 built-in templates, custom CRUD, duplicate, search, categories, JSON import/export. Presets and "Load chatbot config".
+Presets and "Load chatbot config".

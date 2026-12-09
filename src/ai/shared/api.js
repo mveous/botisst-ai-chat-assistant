@@ -38,7 +38,7 @@ const toError = async ( res ) => {
 /**
  * JSON request to baca/v1/{path}.
  *
- * @param {string} path    Path, e.g. "ai/prompts".
+ * @param {string} path    Path, e.g. "ai/presets".
  * @param {Object} options { method, data, query, signal }.
  */
 export async function request( path, { method = 'GET', data, query, signal } = {} ) {

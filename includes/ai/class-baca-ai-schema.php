@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class BACA_AI_Schema {
 
-	const VERSION        = 1;
+	const VERSION        = 2;
 	const VERSION_OPTION = 'baca_ai_schema_version';
 
 	/**
@@ -27,7 +27,7 @@ class BACA_AI_Schema {
 	 * @return string[]
 	 */
 	public static function tables() {
-		return [ 'ai_prompts', 'ai_presets', 'ai_images', 'ai_conversations', 'ai_messages', 'ai_folders', 'ai_assistants', 'ai_usage' ];
+		return [ 'ai_presets', 'ai_images', 'ai_conversations', 'ai_messages', 'ai_folders', 'ai_assistants', 'ai_usage' ];
 	}
 
 	/**
@@ -68,18 +68,8 @@ class BACA_AI_Schema {
 			$t[ $name ] = self::table( $name );
 		}
 
-		dbDelta( "CREATE TABLE `{$t['ai_prompts']}` (
-			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-			user_id bigint(20) unsigned NOT NULL DEFAULT 0,
-			title varchar(200) NOT NULL,
-			category varchar(60) NOT NULL DEFAULT 'general',
-			content longtext NOT NULL,
-			created_at datetime NOT NULL,
-			updated_at datetime NOT NULL,
-			PRIMARY KEY  (id),
-			KEY user_id (user_id),
-			KEY category (category)
-		) $c;" );
+		// v2: the Prompt library was removed; drop its table.
+		self::drop_legacy_tables();
 
 		dbDelta( "CREATE TABLE `{$t['ai_presets']}` (
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -240,6 +230,19 @@ class BACA_AI_Schema {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned table on explicit uninstall.
 			$wpdb->query( "DROP TABLE IF EXISTS `{$table}`" );
 		}
+		self::drop_legacy_tables();
 		delete_option( self::VERSION_OPTION );
+	}
+
+	/**
+	 * Drop tables of removed features.
+	 *
+	 * @return void
+	 */
+	private static function drop_legacy_tables() {
+		global $wpdb;
+		$table = self::table( 'ai_prompts' );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned table of a removed feature.
+		$wpdb->query( "DROP TABLE IF EXISTS `{$table}`" );
 	}
 }

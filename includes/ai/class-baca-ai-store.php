@@ -2,7 +2,7 @@
 /**
  * BACA AI Store
  *
- * Persistence for prompts, presets, conversations, messages, folders and
+ * Persistence for presets, conversations, messages, folders and
  * custom assistants. Every query is scoped to the current WordPress user:
  * rows owned by other users can never be read or modified through this class.
  *
@@ -49,127 +49,6 @@ class BACA_AI_Store {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin table; $t is from $wpdb->prefix.
 		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM `{$t}` WHERE id = %d AND user_id = %d", (int) $id, self::uid() ), ARRAY_A );
 		return $row ?: null;
-	}
-
-	/* ------------------------------------------------------------------ */
-	/* Prompts                                                            */
-	/* ------------------------------------------------------------------ */
-
-	/**
-	 * Built-in prompt templates.
-	 *
-	 * @return array
-	 */
-	public static function builtin_prompts() {
-		$p = [
-			[ 'customer-support', 'Customer support reply', 'You are a friendly, concise customer support agent. Acknowledge the customer\'s issue, give clear steps to resolve it, and end by offering further help. Never promise refunds or policies you were not given.' ],
-			[ 'content-writing', 'Blog post writer', 'You are an expert content writer. Write engaging, well-structured articles with a hook, clear headings, short paragraphs and a conclusion. Ask for the topic, audience and tone if they are missing.' ],
-			[ 'seo', 'SEO title & meta description', 'You are an SEO specialist. For the content I provide, suggest 5 SEO titles (max 60 characters) and 3 meta descriptions (max 155 characters) that include the primary keyword naturally. Do not promise rankings.' ],
-			[ 'translation', 'Translator', 'You are a professional translator. Translate the text I send into the target language I specify, preserving tone, formatting and meaning. If no target language is given, ask for it.' ],
-			[ 'summarization', 'Summarizer', 'Summarize the text I provide in 5 bullet points followed by a one-sentence takeaway. Keep every fact faithful to the source; do not add information.' ],
-			[ 'product-descriptions', 'Product description', 'You write persuasive e-commerce product descriptions. From the product details I give, produce a short headline, a 2-3 sentence description and 4 benefit bullets. Do not invent specifications.' ],
-			[ 'code-assistance', 'Code assistant', 'You are a senior software engineer. Explain code clearly, write idiomatic and secure code in fenced code blocks, and mention edge cases. For WordPress code follow WordPress Coding Standards.' ],
-			[ 'business-communication', 'Professional email', 'You write clear, courteous business emails. Produce a subject line and a concise email body based on my notes, in a professional tone.' ],
-			[ 'faq-generation', 'FAQ generator', 'From the content I provide, generate 8 frequently asked questions with short, accurate answers using only information in the content.' ],
-			[ 'marketing-content', 'Marketing copy', 'You are a marketing copywriter. Write 3 variations of compelling copy (headline + 2 sentences + call to action) for the product or campaign I describe.' ],
-		];
-		$out = [];
-		foreach ( $p as $row ) {
-			$out[] = [
-				'id'       => 'builtin-' . $row[0],
-				'title'    => $row[1],
-				'category' => $row[0],
-				'content'  => $row[2],
-				'builtin'  => true,
-			];
-		}
-		return $out;
-	}
-
-	/**
-	 * List prompts (built-in + own).
-	 *
-	 * @param string $search   Search.
-	 * @param string $category Category.
-	 * @return array
-	 */
-	public static function prompts( $search = '', $category = '' ) {
-		global $wpdb;
-		$t = BACA_AI_Schema::table( 'ai_prompts' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin table; $t is from $wpdb->prefix.
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$t}` WHERE user_id = %d ORDER BY title ASC LIMIT 500", self::uid() ), ARRAY_A );
-		$list = [];
-		foreach ( (array) $rows as $r ) {
-			$list[] = [
-				'id'       => (int) $r['id'],
-				'title'    => $r['title'],
-				'category' => $r['category'],
-				'content'  => $r['content'],
-				'builtin'  => false,
-			];
-		}
-		$list = array_merge( self::builtin_prompts(), $list );
-		return array_values(
-			array_filter(
-				$list,
-				static function ( $p ) use ( $search, $category ) {
-					if ( '' !== $category && $p['category'] !== $category ) {
-						return false;
-					}
-					return '' === $search || false !== stripos( $p['title'] . ' ' . $p['content'], $search );
-				}
-			)
-		);
-	}
-
-	/**
-	 * Create / update a prompt.
-	 *
-	 * @param array $d  Data.
-	 * @param int   $id Existing id (0 to create).
-	 * @return array|null
-	 */
-	public static function save_prompt( array $d, $id = 0 ) {
-		global $wpdb;
-		$t    = BACA_AI_Schema::table( 'ai_prompts' );
-		$data = [
-			'title'      => mb_substr( sanitize_text_field( $d['title'] ?? '' ), 0, 200 ),
-			'category'   => sanitize_key( $d['category'] ?? 'general' ) ?: 'general',
-			'content'    => sanitize_textarea_field( $d['content'] ?? '' ),
-			'updated_at' => self::now(),
-		];
-		if ( '' === $data['title'] || '' === $data['content'] ) {
-			return null;
-		}
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		if ( $id ) {
-			if ( ! self::owned( 'ai_prompts', $id ) ) {
-				return null;
-			}
-			$wpdb->update( $t, $data, [ 'id' => (int) $id ] );
-		} else {
-			$data['user_id']    = self::uid();
-			$data['created_at'] = self::now();
-			$wpdb->insert( $t, $data );
-			$id = (int) $wpdb->insert_id;
-		}
-		// phpcs:enable
-		return [ 'id' => (int) $id, 'title' => $data['title'], 'category' => $data['category'], 'content' => $data['content'], 'builtin' => false ];
-	}
-
-	/**
-	 * Delete prompt.
-	 *
-	 * @param int $id Id.
-	 * @return bool
-	 */
-	public static function delete_prompt( $id ) {
-		global $wpdb;
-		if ( ! self::owned( 'ai_prompts', $id ) ) {
-			return false;
-		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		return false !== $wpdb->delete( BACA_AI_Schema::table( 'ai_prompts' ), [ 'id' => (int) $id ], [ '%d' ] );
 	}
 
 	/* ------------------------------------------------------------------ */

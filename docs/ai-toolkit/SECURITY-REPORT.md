@@ -4,7 +4,7 @@ Verified by automated tests (see TESTING-REPORT):
 * anonymous and subscriber users are blocked on every AI route; admin-only settings/usage;
 * CSRF: cookie authentication without a nonce is rejected (401);
 * settings values are clamped/whitelisted;
-* cross-user access to conversations, folders, assistants, prompts, exports and search returns 404;
+* cross-user access to conversations, folders, assistants, exports and search returns 404;
 * retrieval never returns private, draft or password-protected content to unauthorised users;
 * attachments are validated from decoded content (finfo), size-capped, executables rejected;
 * API keys never appear in responses; error text is redacted (`sk-`, `AIza`, Bearer); keys travel in headers only;
