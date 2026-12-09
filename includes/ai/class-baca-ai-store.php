@@ -84,16 +84,14 @@ class BACA_AI_Store {
 	 */
 	public static function save_preset( $module, $name, array $config ) {
 		global $wpdb;
-		$allowed = [ 'provider', 'model', 'system', 'temperature', 'max_tokens', 'top_p', 'frequency_penalty', 'presence_penalty', 'reasoning_effort', 'stream', 'knowledge' ];
+		$allowed = [ 'provider', 'model', 'temperature', 'max_tokens', 'top_p', 'frequency_penalty', 'presence_penalty', 'reasoning_effort', 'stream', 'knowledge' ];
 		$clean   = [];
 		foreach ( $allowed as $k ) {
 			if ( ! array_key_exists( $k, $config ) ) {
 				continue;
 			}
 			$v = $config[ $k ];
-			if ( 'system' === $k ) {
-				$clean[ $k ] = sanitize_textarea_field( (string) $v );
-			} elseif ( 'knowledge' === $k && is_array( $v ) ) {
+			if ( 'knowledge' === $k && is_array( $v ) ) {
 				$clean[ $k ] = [
 					'enabled'   => ! empty( $v['enabled'] ),
 					'sources'   => array_map( 'sanitize_key', (array) ( $v['sources'] ?? [] ) ),

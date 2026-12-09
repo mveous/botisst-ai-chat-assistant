@@ -282,7 +282,6 @@ class BACA_AI_REST {
 			[
 				'provider'    => $p,
 				'model'       => $all['models'][ $p ] ?? '',
-				'system'      => (string) $bot['system_prompt'],
 				'temperature' => (float) $bot['temperature'],
 				'max_tokens'  => (int) $bot['max_tokens'],
 			],

@@ -75,7 +75,6 @@ function PlaygroundApp( { boot } ) {
 	const [ cfg, setCfg ] = useState( {
 		provider: init.provider,
 		model: init.model,
-		system: '',
 		temperature: boot.defaults.temperature,
 		max_tokens: boot.defaults.max_tokens,
 		frequency_penalty: '',
@@ -99,7 +98,6 @@ function PlaygroundApp( { boot } ) {
 			module: 'playground',
 			provider: cfg.provider,
 			model: cfg.model,
-			system: cfg.system,
 			stream: cfg.stream && params.streaming !== false,
 			params: {
 				temperature: cfg.temperature,
@@ -149,7 +147,6 @@ function PlaygroundApp( { boot } ) {
 		setCfg( {
 			provider: d.provider,
 			model: d.model,
-			system: '',
 			temperature: boot.defaults.temperature,
 			max_tokens: boot.defaults.max_tokens,
 			frequency_penalty: '',
