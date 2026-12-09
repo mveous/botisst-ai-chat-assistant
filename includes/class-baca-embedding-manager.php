@@ -111,7 +111,7 @@ class BACA_Embedding_Manager {
 		$model = ! empty( $settings['embeddings']['model'] ) ? $settings['embeddings']['model'] : 'text-embedding-3-small';
 
 		$response = wp_remote_post(
-			'https://api.openai.com/v1/embeddings',
+			'https://api.openai.com/v1/embeddings', // phpcs:ignore PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- Plugin provides direct AI provider integration by design.
 			[
 				'headers' => [
 					'Authorization' => 'Bearer ' . $api_key,
@@ -169,7 +169,7 @@ class BACA_Embedding_Manager {
 		$model_path = strpos( $model, 'models/' ) === 0 ? $model : 'models/' . $model;
 
 		$response = wp_remote_post(
-			'https://generativelanguage.googleapis.com/v1beta/' . $model_path . ':embedContent?key=' . $api_key,
+			'https://generativelanguage.googleapis.com/v1beta/' . $model_path . ':embedContent?key=' . $api_key, // phpcs:ignore PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- Plugin provides direct AI provider integration by design.
 			[
 				'headers' => [
 					'Content-Type' => 'application/json',

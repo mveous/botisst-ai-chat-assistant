@@ -68,6 +68,9 @@ export default function ChatWidget({ settings, inline }) {
     const messagesEndRef = useRef(null);
     const textareaRef = useRef(null);
     const widgetRef = useRef(null);
+    const launcherRef = useRef(null);
+    const closeRef = useRef(null);
+    const focusAfterToggle = useRef(false);
     const isMountedRef = useRef(true);
 
     useEffect(() => {
@@ -111,7 +114,24 @@ export default function ChatWidget({ settings, inline }) {
         }
     }, [messages, isTyping]);
 
-    const toggleChat = () => setIsOpen(prev => !prev);
+    useEffect(() => {
+        if (focusAfterToggle.current) {
+            focusAfterToggle.current = false;
+            (isOpen ? closeRef.current : launcherRef.current)?.focus({ preventScroll: true });
+        }
+    }, [isOpen]);
+
+    const toggleChat = () => {
+        focusAfterToggle.current = true;
+        setIsOpen(prev => !prev);
+    };
+
+    const handleWidgetKeyDown = (event) => {
+        if (event.key === 'Escape' && isOpen && !inline) {
+            event.stopPropagation();
+            toggleChat();
+        }
+    };
 
     const handleEmailSubmit = async (e) => {
         if (e) e.preventDefault();
@@ -269,7 +289,7 @@ export default function ChatWidget({ settings, inline }) {
     const showEmailForm = askEmailEnabled && !userEmail && messages.length > 0;
 
     return (
-        <div ref={widgetRef} className={`baca-chat-wrapper ${inline ? 'baca-chat-inline' : `baca-chat-floating ${disp.position}`}`} style={{ '--baca-primary': primaryColor }}>
+        <div ref={widgetRef} className={`baca-chat-wrapper ${inline ? 'baca-chat-inline' : `baca-chat-floating ${disp.position}`}`} style={{ '--baca-primary': primaryColor }} onKeyDown={handleWidgetKeyDown}>
             {(isOpen || inline) && (
                 <div id="baca-chat-window" className={`baca-chat-window ${bubbleClass}`} style={{ display: 'flex' }}>
                     <div className="baca-chat-header">
@@ -290,7 +310,7 @@ export default function ChatWidget({ settings, inline }) {
                             </button>
                         )}
                         {!inline && (
-                            <button className="baca-chat-close" onClick={toggleChat} title={__('Close', 'botisst-ai-chat-assistant')}>
+                            <button ref={closeRef} type="button" className="baca-chat-close" onClick={toggleChat} aria-label={__('Close chat', 'botisst-ai-chat-assistant')}>
                                 <span className="dashicons dashicons-no-alt" aria-hidden="true" />
                             </button>
                         )}
@@ -401,6 +421,7 @@ export default function ChatWidget({ settings, inline }) {
                                     }
                                 }}
                                 placeholder={disp.placeholder_text || __('Type a message...', 'botisst-ai-chat-assistant')}
+                                aria-label={__('Message', 'botisst-ai-chat-assistant')}
                                 rows={1}
                                 disabled={isTyping}
                                 style={{ resize: 'none', overflowY: 'auto', minHeight: '44px', lineHeight: '20px', padding: '12px 20px', boxSizing: 'border-box' }}
@@ -421,11 +442,11 @@ export default function ChatWidget({ settings, inline }) {
                 </div>
             )}
 
-            {!inline && !isOpen && (
-                <div id="baca-launcher" className="baca-chat-launcher" onClick={toggleChat} style={{ background: primaryColor }}>
+            {!inline && (
+                <button ref={launcherRef} id="baca-launcher" type="button" className={`baca-chat-launcher${isOpen ? ' baca-chat-launcher--open' : ''}`} onClick={toggleChat} aria-expanded={isOpen} aria-controls="baca-chat-window" aria-label={isOpen ? __('Close chat', 'botisst-ai-chat-assistant') : (disp.launcher_text || __('Open chat', 'botisst-ai-chat-assistant'))} style={{ background: primaryColor }}>
                     <span className="baca-launcher-text">{disp.launcher_text}</span>
-                    <span className="dashicons dashicons-format-chat"></span>
-                </div>
+                    <span className="dashicons dashicons-format-chat" aria-hidden="true"></span>
+                </button>
             )}
         </div>
     );

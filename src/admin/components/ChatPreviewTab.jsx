@@ -14,7 +14,7 @@ const SAMPLE_BOT_REPLY = __(
 	'botisst-ai-chat-assistant'
 );
 
-export default function ChatPreviewTab( { settings } ) {
+export default function ChatPreviewTab( { settings, compact = false } ) {
 	const botSettings = settings?.chatbot || {};
 	const displaySettings = settings?.display || {};
 	const primaryColor = botSettings.primary_color || '#6366f1';
@@ -26,9 +26,13 @@ export default function ChatPreviewTab( { settings } ) {
 	const bubbleClass = `baca-preview-widget--${ botSettings.bubble_style || 'rounded' }`;
 	const avatarSrc = botSettings.bot_avatar || '';
 	const avatarInitial = botName.trim().charAt( 0 ).toUpperCase() || 'B';
+	const suggestions = botSettings.enable_pre_questions
+		? [ 1, 2, 3, 4 ].map( ( i ) => botSettings[ `pre_question_${ i }` ] ).filter( Boolean )
+		: [];
+	const suggestionRadius = { rounded: '8px', square: '0', pill: '999px' }[ botSettings.pre_questions_border_radius ] || '8px';
 
 	return (
-		<div className="baca-preview">
+		<div className={ `baca-preview${ compact ? ' baca-preview--compact' : '' }` }>
 			<div className="baca-preview__stage">
 				<div
 					className={ `baca-preview-widget ${ bubbleClass }` }
@@ -93,6 +97,13 @@ export default function ChatPreviewTab( { settings } ) {
 								<p>{ SAMPLE_BOT_REPLY }</p>
 							</div>
 						</div>
+						{ suggestions.length > 0 && (
+							<ul className="baca-preview-suggestions" aria-label={ __( 'Suggested questions', 'botisst-ai-chat-assistant' ) }>
+								{ suggestions.map( ( question, i ) => (
+									<li key={ i } style={ { backgroundColor: botSettings.pre_questions_bg_color, color: botSettings.pre_questions_text_color, borderColor: botSettings.pre_questions_border_color, borderRadius: suggestionRadius } }>{ question }</li>
+								) ) }
+							</ul>
+						) }
 					</div>
 
 					<footer className="baca-preview-widget__footer">
@@ -129,17 +140,18 @@ export default function ChatPreviewTab( { settings } ) {
 					aria-hidden="true"
 				>
 					<span className="dashicons dashicons-format-chat" />
+					{ displaySettings.launcher_text && <span className="baca-preview__launcher-text">{ displaySettings.launcher_text }</span> }
 				</div>
 			</div>
 
-			<aside className="baca-preview__panel">
+			{ ! compact && <aside className="baca-preview__panel">
 				<div className="baca-preview__panel-icon" aria-hidden="true">
 					<span className="dashicons dashicons-visibility" />
 				</div>
 				<h3 className="baca-preview__panel-title">{ __( 'Live Preview', 'botisst-ai-chat-assistant' ) }</h3>
 				<p className="baca-preview__panel-desc">
 					{ __(
-						'Any changes you make in the Chatbot Settings will immediately reflect here. Test your user experience before going live.',
+						'This sample shows how your saved chatbot settings look to visitors.',
 						'botisst-ai-chat-assistant'
 					) }
 				</p>
@@ -153,7 +165,7 @@ export default function ChatPreviewTab( { settings } ) {
 						</li>
 					) ) }
 				</ul>
-			</aside>
+			</aside> }
 		</div>
 	);
 }

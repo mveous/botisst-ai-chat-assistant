@@ -3,7 +3,9 @@
  * Plugin Name: Botisst - AI Chat Assistant
  * Plugin URI: https://mveous.com
  * Description: Botisst is a feature-rich AI chatbot plugin for WordPress that lets you customize your AI assistant’s appearance, behavior, and knowledge.
- * Version: 1.0.2
+ * Version: 1.1.0
+ * Requires at least: 6.9
+ * Requires PHP: 7.4
  * Author: Mveous
  * License: GPL v2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -20,7 +22,7 @@ if (!defined('ABSPATH')) {
 /**
  * Define Core Constants
  */
-define('BACA_VERSION', '1.0.2');
+define('BACA_VERSION', '1.1.0');
 define('BACA_FILE', __FILE__);
 define('BACA_PATH', plugin_dir_path(BACA_FILE));
 define('BACA_URL', plugin_dir_url(BACA_FILE));
@@ -67,6 +69,10 @@ if (!class_exists('BACA_Chat_Assistant')):
 			// Initialize REST Handlers.
 			new BACA_Settings_Handler();
 
+			// AI Toolkit: Playground, Image Generator, Workspace, Gutenberg Copilot.
+			require_once BACA_PATH . 'includes/ai/class-baca-ai-loader.php';
+			BACA_AI_Loader::init();
+
 			register_activation_hook(BACA_FILE, [$this, 'baca_activate_plugin']);
 
 			// Core Hooks.
@@ -98,6 +104,10 @@ if (!class_exists('BACA_Chat_Assistant')):
 		public function baca_activate_plugin()
 		{
 			BACA_DB::baca_create_tables();
+
+			if (class_exists('BACA_AI_Schema')) {
+				BACA_AI_Schema::migrate();
+			}
 
 			if (class_exists('BACA_MCP_Server')) {
 				BACA_MCP_Server::cleanup_legacy_cache();
@@ -144,7 +154,11 @@ if (!class_exists('BACA_Chat_Assistant')):
 
 			update_option('baca_setup_wizard_redirection', 'done');
 
-			wp_safe_redirect(admin_url('admin.php?page=baca'));
+			$destination = admin_url('admin.php?page=baca');
+			if (get_option('baca_setup_wizard_status') === 'pending') {
+				$destination = add_query_arg('baca_open_wizard', 'true', $destination);
+			}
+			wp_safe_redirect($destination);
 			exit;
 		}
 
@@ -175,7 +189,11 @@ if (!class_exists('BACA_Chat_Assistant')):
 		public function baca_enqueue_admin_assets($hook)
 		{
 			$is_wizard_pending = get_option('baca_setup_wizard_status') !== 'completed';
-			if ('toplevel_page_baca' !== $hook && !$is_wizard_pending) {
+			$is_dashboard_screen = 'toplevel_page_baca' === $hook || in_array($hook, BACA_AI_Loader::dashboard_hooks(), true);
+			// Outside Botisst's own screens the setup wizard is only offered from
+			// the Plugins screen (via the setup notice), so only load it there.
+			$can_offer_wizard = $is_wizard_pending && ('plugins.php' === $hook || BACA_AI_Loader::is_admin_screen());
+			if (!current_user_can('manage_options') || (!$is_dashboard_screen && !$can_offer_wizard)) {
 				return;
 			}
 
@@ -183,8 +201,9 @@ if (!class_exists('BACA_Chat_Assistant')):
 
 			// Note: In development, .css may not be generated.
 			if (file_exists(BACA_PATH . 'build/admin/baca-dashboard.css')) {
-				wp_enqueue_style('baca-dashboard-style', BACA_URL . 'build/admin/baca-dashboard.css', [], BACA_VERSION);
+				wp_enqueue_style('baca-dashboard-style', BACA_URL . 'build/admin/baca-dashboard.css', [], (string) filemtime(BACA_PATH . 'build/admin/baca-dashboard.css'));
 			}
+			BACA_AI_Loader::enqueue_theme('baca-dashboard-style');
 
 			$asset_file = file_exists(BACA_PATH . 'build/admin/baca-dashboard.asset.php') ? require BACA_PATH . 'build/admin/baca-dashboard.asset.php' : ['dependencies' => ['wp-element', 'wp-components', 'wp-i18n', 'wp-api-fetch'], 'version' => BACA_VERSION];
 
@@ -219,20 +238,24 @@ if (!class_exists('BACA_Chat_Assistant')):
 					'load_limit' => get_user_meta(get_current_user_id(), 'baca_sessions_load_limit', true) ?: '100',
 					'sort_order' => get_user_meta(get_current_user_id(), 'baca_sessions_sort_order', true) ?: 'desc',
 					// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-					'show_setup_wizard' => get_option('baca_setup_wizard_status') === 'pending' || (isset($_GET['baca_open_wizard']) && 'true' === sanitize_text_field(wp_unslash($_GET['baca_open_wizard']))),
+					'initial_tab' => BACA_AI_Loader::initial_tab($hook),
+					'can_ai_settings' => current_user_can('manage_options'),
+					'offer_setup' => $is_wizard_pending,
+					// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only flag to auto-open the wizard modal; no data is processed.
+					'show_setup_wizard' => isset($_GET['baca_open_wizard']) && 'true' === sanitize_text_field(wp_unslash($_GET['baca_open_wizard'])),
 				]
 			);
 		}
 
 		/**
-		 * Render Setup Wizard notice on standard admin pages if pending.
+		 * Render Setup Wizard notice on the Plugins screen if pending.
 		 *
 		 * @return void
 		 */
 		public function baca_render_setup_wizard_notice()
 		{
-			$current_screen = function_exists('get_current_screen') ? get_current_screen() : null;
-			if ($current_screen && 'toplevel_page_baca' === $current_screen->id) {
+			$screen = get_current_screen();
+			if (!current_user_can('manage_options') || !$screen || 'plugins' !== $screen->id) {
 				return;
 			}
 
@@ -245,28 +268,37 @@ if (!class_exists('BACA_Chat_Assistant')):
 					'baca_wizard_status',
 					'baca_wizard_status_nonce'
 				);
-				echo '<div class="notice notice-warning is-dismissible baca-setup-notice">';
-				echo '<p>' . sprintf(
-					/* translators: 1: run wizard link open tag, 2: link close tag, 3: dashboard link open tag, 4: link close tag */
-					esc_html__('Your chatbot is almost ready! %1$sRun the Setup Wizard%2$s for a guided setup, or %3$sgo to the plugin dashboard%4$s to configure it manually.', 'botisst-ai-chat-assistant'),
-					'<a href="#" class="baca-run-wizard-trigger">',
-					'</a>',
-					'<a href="' . esc_url($dashboard_link) . '">',
-					'</a>'
-				) . '</p>';
-				echo '<div id="baca-wizard-standalone-root"></div>';
 				?>
-				<script type="text/javascript">
-					jQuery(document).ready(function ($) {
-						$(document).on('click', '.baca-setup-notice .notice-dismiss', function () {
-							wp.ajax.post('baca_dismiss_setup_notice', {
-								_wpnonce: '<?php echo esc_js(wp_create_nonce('baca_dismiss_notice_nonce')); ?>'
+				<div class="notice baca-setup-notice">
+					<span class="baca-setup-notice__icon dashicons dashicons-format-chat" aria-hidden="true"></span>
+					<div class="baca-setup-notice__body">
+						<p class="baca-setup-notice__title"><?php esc_html_e('Your chatbot is almost ready!', 'botisst-ai-chat-assistant'); ?></p>
+						<p class="baca-setup-notice__text"><?php esc_html_e('Run the setup wizard for a guided setup, or go to the plugin dashboard to configure it manually.', 'botisst-ai-chat-assistant'); ?></p>
+						<div class="baca-setup-notice__actions">
+							<button type="button" class="baca-setup-notice__btn is-primary baca-run-wizard-trigger"><?php esc_html_e('Run setup wizard', 'botisst-ai-chat-assistant'); ?></button>
+							<a class="baca-setup-notice__btn is-secondary" href="<?php echo esc_url($dashboard_link); ?>"><?php esc_html_e('Go to dashboard', 'botisst-ai-chat-assistant'); ?></a>
+							<button type="button" class="baca-setup-notice__btn is-link baca-setup-notice__no-thanks"><?php esc_html_e('No thanks', 'botisst-ai-chat-assistant'); ?></button>
+						</div>
+					</div>
+					<div id="baca-wizard-standalone-root"></div>
+					<script type="text/javascript">
+						jQuery(function ($) {
+							$(document).on('click', '.baca-setup-notice__no-thanks', function () {
+								var $notice = $(this).closest('.baca-setup-notice');
+								$(this).prop('disabled', true);
+								$.post(ajaxurl, {
+									action: 'baca_dismiss_setup_notice',
+									_wpnonce: '<?php echo esc_js(wp_create_nonce('baca_dismiss_notice_nonce')); ?>'
+								}).done(function () {
+									$notice.fadeOut(200, function () { $notice.remove(); });
+								}).fail(function () {
+									$notice.find('.baca-setup-notice__no-thanks').prop('disabled', false);
+								});
 							});
 						});
-					});
-				</script>
+					</script>
+				</div>
 				<?php
-				echo '</div>';
 			}
 		}
 
@@ -297,6 +329,9 @@ if (!class_exists('BACA_Chat_Assistant')):
 		 */
 		public function baca_enqueue_frontend_assets()
 		{
+			if (!BACA_AI_Settings::module_enabled('chatbot')) {
+				return;
+			}
 			if (file_exists(BACA_PATH . 'build/frontend/baca-frontend.css')) {
 				// Require dashicons as a dependency so it loads even for logged-out users
 				wp_enqueue_style('baca-frontend-style', BACA_URL . 'build/frontend/baca-frontend.css', ['dashicons'], BACA_VERSION);
@@ -355,6 +390,9 @@ if (!class_exists('BACA_Chat_Assistant')):
 		 */
 		public function baca_render_global_chatbot()
 		{
+			if (!BACA_AI_Settings::module_enabled('chatbot')) {
+				return;
+			}
 			$settings = BACA_Settings_Handler::baca_get_all_settings();
 
 			if (empty($settings['display']['entire_site'])) {
@@ -389,6 +427,9 @@ if (!class_exists('BACA_Chat_Assistant')):
 		 */
 		public function baca_shortcode_render($atts)
 		{
+			if (!BACA_AI_Settings::module_enabled('chatbot')) {
+				return '';
+			}
 			ob_start();
 			$this->baca_render_chatbot_ui(true);
 			return ob_get_clean();
@@ -456,13 +497,25 @@ if (!class_exists('BACA_Chat_Assistant')):
 		}
 
 		/**
+		 * Render the shared admin layout for dashboard screens.
+		 *
+		 * @return void
+		 */
+		public static function render_dashboard_proxy()
+		{
+			BACA_AI_Loader::render_admin_layout(static function () {
+				require BACA_PATH . 'admin/baca-dashboard/baca-dashboard.php';
+			});
+		}
+
+		/**
 		 * Render the plugin's admin dashboard page.
 		 *
 		 * @return void
 		 */
 		public function baca_render_admin_page()
 		{
-			require_once BACA_PATH . 'admin/baca-dashboard/baca-dashboard.php';
+			self::render_dashboard_proxy();
 		}
 
 		/**

@@ -1,0 +1,3 @@
+# AI Workspace
+
+`admin.php?page=baca-workspace`. Sidebar: new chat, search (titles and messages), 12 preset assistants + custom, folders, pinned, recent/archived. Per conversation: rename, pin, favorite, move, duplicate, archive, export TXT/MD/JSON, delete. Streaming chat with automatic titles, attachments, WordPress content attach (posts, pages, products, CPT, media; only what the user may read), knowledge toggle, 16 productivity tools, details panel, shortcuts (Ctrl/Cmd+K, Shift+O, B, /). All data is per user. The AI has no tools to publish, delete or modify site content. The research assistant has no internet access and says so.

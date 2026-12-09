@@ -545,6 +545,12 @@ class BACA_Settings_Handler
 		];
 
 		$settings['chatbot'] = $chatbot_settings;
+		$widget_text = is_array($params['widget_text'] ?? null) ? $params['widget_text'] : [];
+		foreach ( ['launcher_text', 'placeholder_text'] as $field ) {
+			if ( isset($widget_text[$field]) && is_string($widget_text[$field]) ) {
+				$settings['display'][$field] = sanitize_text_field($widget_text[$field]);
+			}
+		}
 		self::baca_persist_settings($settings);
 
 		return new \WP_REST_Response(
@@ -565,6 +571,8 @@ class BACA_Settings_Handler
 	public function baca_save_display_settings($request)
 	{
 		$params = $request->get_json_params();
+		$settings = self::baca_get_all_settings();
+		$existing_display = $settings['display'] ?? [];
 
 		$display_settings = [
 			'entire_site' => isset($params['entire_site']) ? (bool) $params['entire_site'] : false,
@@ -573,11 +581,10 @@ class BACA_Settings_Handler
 			'show_on_mobile' => isset($params['show_on_mobile']) ? (bool) $params['show_on_mobile'] : true,
 			'trigger_type' => isset($params['trigger_type']) ? sanitize_text_field($params['trigger_type']) : 'click',
 			'trigger_delay' => isset($params['trigger_delay']) ? intval($params['trigger_delay']) : 5,
-			'launcher_text' => isset($params['launcher_text']) ? sanitize_text_field($params['launcher_text']) : 'Chat with us',
-			'placeholder_text' => isset($params['placeholder_text']) ? sanitize_text_field($params['placeholder_text']) : '',
+			'launcher_text' => isset($params['launcher_text']) ? sanitize_text_field($params['launcher_text']) : ($existing_display['launcher_text'] ?? 'Chat with us'),
+			'placeholder_text' => isset($params['placeholder_text']) ? sanitize_text_field($params['placeholder_text']) : ($existing_display['placeholder_text'] ?? ''),
 		];
 
-		$settings = self::baca_get_all_settings();
 		$settings['display'] = $display_settings;
 		self::baca_persist_settings($settings);
 
