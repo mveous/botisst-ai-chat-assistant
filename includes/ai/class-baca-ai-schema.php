@@ -3,8 +3,8 @@
  * BACA AI Schema
  *
  * Versioned, idempotent database migrations for the AI Toolkit. Uses
- * dbDelta, never drops or alters existing plugin tables, and only runs when
- * the stored schema version is behind.
+ * dbDelta and only runs when the stored schema version is behind. Tables of
+ * removed features are dropped (see drop_legacy_tables()).
  *
  * @package Botisst
  */

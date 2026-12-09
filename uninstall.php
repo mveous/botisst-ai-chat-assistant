@@ -14,12 +14,11 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 $baca_settings = get_option( 'baca_chat_assistant_settings', [] );
 
 if ( ! empty( $baca_settings['ai']['delete_on_uninstall'] ) ) {
-	global $wpdb;
-	foreach ( [ 'ai_prompts', 'ai_presets', 'ai_images', 'ai_conversations', 'ai_messages', 'ai_folders', 'ai_assistants', 'ai_usage' ] as $baca_table ) {
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned tables; explicit opt-in uninstall.
-		$wpdb->query( "DROP TABLE IF EXISTS `{$wpdb->prefix}baca_{$baca_table}`" );
+	// One table list, owned by the schema class; it also drops legacy tables and the version option.
+	if ( ! class_exists( 'BACA_AI_Schema' ) ) {
+		require_once __DIR__ . '/includes/ai/class-baca-ai-schema.php';
 	}
-	delete_option( 'baca_ai_schema_version' );
+	BACA_AI_Schema::uninstall();
 	delete_metadata( 'user', 0, 'baca_ai_image_styles', '', true );
 	wp_clear_scheduled_hook( 'baca_ai_daily_cleanup' );
 

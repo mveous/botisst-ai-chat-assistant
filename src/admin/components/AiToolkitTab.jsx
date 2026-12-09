@@ -97,7 +97,7 @@ export default function AiToolkitTab( { showNotice } ) {
 						<ToggleRow
 							id="ai-delete-uninstall"
 							label={ __( 'Delete toolkit data on uninstall', 'botisst-ai-chat-assistant' ) }
-							desc={ __( 'Removes conversations, prompts and image history when the plugin is deleted. This cannot be undone.', 'botisst-ai-chat-assistant' ) }
+							desc={ __( 'Removes conversations, presets and image history when the plugin is deleted. This cannot be undone.', 'botisst-ai-chat-assistant' ) }
 							checked={ !! s.delete_on_uninstall }
 							onChange={ ( v ) => set( 'delete_on_uninstall', v ) }
 							warning
