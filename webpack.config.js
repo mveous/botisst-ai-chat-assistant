@@ -1,5 +1,10 @@
 const path = require( 'path' );
 const defaultConfig = require( '@wordpress/scripts/config/webpack.config' );
+const DependencyExtractionWebpackPlugin = require( '@wordpress/dependency-extraction-webpack-plugin' );
+
+// Load react/jsx-runtime (used by react-markdown) from WordPress (handle
+// "react-jsx-runtime", WP 6.6+) instead of bundling an old copy.
+const JSX_RUNTIME = [ 'react/jsx-runtime', 'react/jsx-dev-runtime' ];
 
 module.exports = {
 	...defaultConfig,
@@ -17,4 +22,15 @@ module.exports = {
 		filename: '[name].js',
 		chunkFilename: '[name].js',
 	},
+	plugins: [
+		...defaultConfig.plugins.filter(
+			( plugin ) => plugin.constructor.name !== 'DependencyExtractionWebpackPlugin'
+		),
+		new DependencyExtractionWebpackPlugin( {
+			requestToExternal: ( request ) =>
+				JSX_RUNTIME.includes( request ) ? 'ReactJSXRuntime' : undefined,
+			requestToHandle: ( request ) =>
+				JSX_RUNTIME.includes( request ) ? 'react-jsx-runtime' : undefined,
+		} ),
+	],
 };
