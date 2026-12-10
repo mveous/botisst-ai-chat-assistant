@@ -142,13 +142,13 @@ export default function ApiKeysTab({ settings, onSave, showNotice }) {
 							{ isConnected( id ) && (
 								<div className="baca-api-provider-toggle" style={ { display: 'flex', alignItems: 'center', gap: '8px' } }>
 									<span style={ { fontSize: '12px', fontWeight: '500', color: formData.default_provider === id ? 'var(--baca-success, #10b981)' : '#6b7280' } }>
-										{ formData.default_provider === id ? __( 'Used by chatbot', 'botisst-ai-chat-assistant' ) : __( 'Available', 'botisst-ai-chat-assistant' ) }
+										{ formData.default_provider === id ? __( 'Default', 'botisst-ai-chat-assistant' ) : __( 'Available', 'botisst-ai-chat-assistant' ) }
 									</span>
 									<label className="baca-toggle" htmlFor={ `toggle_${ id }` }>
 										<input
 											id={ `toggle_${ id }` }
 											type="checkbox"
-											aria-label={ __( 'Use as the chatbot provider', 'botisst-ai-chat-assistant' ) + ' (' + providerData.name + ')' }
+											aria-label={ __( 'Set as the default provider', 'botisst-ai-chat-assistant' ) + ' (' + providerData.name + ')' }
 											checked={ formData.default_provider === id }
 											onChange={ ( e ) => {
 												const checked = e.target.checked;

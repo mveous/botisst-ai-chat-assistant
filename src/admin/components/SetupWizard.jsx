@@ -760,15 +760,17 @@ export default function SetupWizard({ open, settings, onSave, onClose }) {
 							type="button"
 							className="baca-btn baca-btn-primary"
 							onClick={() => {
-								if (new URLSearchParams(window.location.search).get('page') === 'baca') {
-									window.location.hash = 'api-keys';
-									onClose();
+								// Full reload so data saved during setup (e.g. the model list) is fresh.
+								const onDashboard = new URLSearchParams(window.location.search).get('page') === 'baca';
+								if (onDashboard) {
+									window.location.hash = 'chatbot-settings';
+									window.location.reload();
 								} else {
-									window.location.href = 'admin.php?page=baca';
+									window.location.href = 'admin.php?page=baca#chatbot-settings';
 								}
 							}}
 						>
-							{__('Go to API Keys', 'botisst-ai-chat-assistant')}
+							{__('Go to Settings', 'botisst-ai-chat-assistant')}
 						</button>
 					) : (
 						<>

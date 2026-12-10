@@ -2,11 +2,10 @@ import { useEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { saveSetupStatus, SETUP_COMPLETED } from '../setupStatus';
 
-export default function AdminPageHeader( { title, description, children, onOpenSetup, showSetupShortcut } ) {
+export default function AdminPageHeader( { title, description, children, onOpenSetup } ) {
 	const [ showSetup, setShowSetup ] = useState( () => !! window.baca_data?.offer_setup );
 	const [ dismissing, setDismissing ] = useState( false );
 	const [ dismissError, setDismissError ] = useState( false );
-	const showShortcut = showSetupShortcut && ! showSetup;
 
 	useEffect( () => {
 		const hide = () => setShowSetup( false );
@@ -33,16 +32,7 @@ export default function AdminPageHeader( { title, description, children, onOpenS
 					<h1>{ title }</h1>
 					{ description && <p>{ description }</p> }
 				</div>
-				{ ( children || showShortcut ) && (
-					<div className="baca-page-header__actions">
-						{ children }
-						{ showShortcut && (
-							<button type="button" className="baca-btn baca-btn-secondary" onClick={ onOpenSetup }>
-								{ __( 'Open setup guide', 'botisst-ai-chat-assistant' ) }
-							</button>
-						) }
-					</div>
-				) }
+				{ children && <div className="baca-page-header__actions">{ children }</div> }
 			</header>
 			{ showSetup && (
 				<section className="baca-setup-banner" aria-label={ __( 'Botisst setup', 'botisst-ai-chat-assistant' ) }>

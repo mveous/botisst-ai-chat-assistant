@@ -169,7 +169,6 @@ export default function Dashboard({ settings: initialSettings }) {
 					title={activeTabData?.label}
 					description={activeTabData?.desc}
 					onOpenSetup={() => setShowWizard(true)}
-					showSetupShortcut={activeTab === 'api-keys'}
 				/>
 
 				{notice && (
